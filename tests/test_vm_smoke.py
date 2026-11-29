@@ -70,7 +70,7 @@ class VmSmokeSafetyTests(unittest.TestCase):
         self.assertIn("grep -Fqx 'NAS_VM_SMOKE_PASS'", RUNNER)
 
     def test_smoke_service_has_no_multi_user_ordering_cycle(self):
-        self.assertIn("WantedBy=multi-user.target", IGNITION)
+        self.assertIn("multi-user.target.wants/nas-vm-smoke.service", IGNITION)
         self.assertNotIn("After=multi-user.target", IGNITION)
         self.assertNotIn("Wants=multi-user.target", IGNITION)
 
