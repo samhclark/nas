@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-grafana-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_grafana 51210 512100000 65536
 RemainAfterExit=yes
 
 [Install]

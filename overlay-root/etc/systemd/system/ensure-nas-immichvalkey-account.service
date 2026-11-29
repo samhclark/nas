@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-immichvalkey-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_immichvalkey 51150 511500000 65536
 RemainAfterExit=yes
 
 [Install]

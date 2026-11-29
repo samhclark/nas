@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-sonarr-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_sonarr 51410 514100000 65536 52000
 RemainAfterExit=yes
 
 [Install]

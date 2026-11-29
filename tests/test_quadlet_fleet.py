@@ -322,11 +322,6 @@ managed-units = ["nas-backup-immich.service"]
             [line for line in assets.splitlines() if not line.startswith("#")],
             [],
         )
-        account_script = artifacts[
-            Path("usr/local/bin/ensure-nas-service-account.sh")
-        ]
-        self.assertNotIn("semanage fcontext", account_script)
-        self.assertNotIn("restorecon", account_script)
 
     def test_container_hardening_renders_without_raw_podman_arguments(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:

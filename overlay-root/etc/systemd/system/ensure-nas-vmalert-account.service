@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-vmalert-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_vmalert 51220 512200000 65536
 RemainAfterExit=yes
 
 [Install]

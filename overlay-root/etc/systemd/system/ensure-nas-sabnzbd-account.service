@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-sabnzbd-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_sabnzbd 51440 514400000 65536 52000
 RemainAfterExit=yes
 
 [Install]
