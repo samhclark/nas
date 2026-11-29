@@ -218,7 +218,7 @@ printf '%s\n' "$output"
             nft.write_text("""#!/bin/bash
 case "$*" in
   *nas_krun_forward*) key=forward;;
-  *nas_krun_nat*) key=nat;;
+  'list chain ip nas_krun_nat postrouting') key=nat;;
   *) exit 1;;
 esac
 printf '%s\n' "$key" >> "$CALLS"
@@ -283,7 +283,7 @@ cat "$DATA/$key"
                         altered = [line for line in source if line != rule]
                         self.assertNotEqual(run(**{argument: altered}).returncode, 0)
                         # Additional predicates make a rule semantically different.
-                        altered.append(rule + ' counter')
+                        altered.append('    meta mark 42 ' + rule.strip())
                         self.assertNotEqual(run(**{argument: altered}).returncode, 0)
 
     def test_selected_tap_routing_rules_are_ordered_and_unselected_is_unchanged(self):

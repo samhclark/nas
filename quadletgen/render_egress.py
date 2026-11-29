@@ -54,7 +54,7 @@ interface_policy_ready() {{
         | /usr/bin/awk '$0 ~ /(^|[[:space:]])dev tailscale0([[:space:]]|$)/ {{ found=1 }} END {{ exit !found }}' || return 1
 
     forward_rules=$(/usr/bin/nft list chain inet filter nas_krun_forward) || return 1
-    nat_rules=$(/usr/bin/nft list table ip nas_krun_nat) || return 1
+    nat_rules=$(/usr/bin/nft list chain ip nas_krun_nat postrouting) || return 1
     forward_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${{forward_rules}}") || return 1
     nat_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${{nat_rules}}") || return 1
     for index in "${{!SELECTED_TAPS[@]}}"; do
