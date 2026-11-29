@@ -45,8 +45,7 @@ class DocumentationBoundaryTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_archived_evidence_has_an_authority_warning(self):
-        archived = sorted((HISTORY / "deployments").glob("*.md"))
-        archived += sorted((HISTORY / "migrations").glob("*.md"))
+        archived = sorted(HISTORY.glob("*/*.md"))
 
         self.assertTrue(archived)
         for document in archived:
