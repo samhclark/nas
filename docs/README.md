@@ -35,9 +35,8 @@ here rather than reading rollout plans or evidence logs.
   — production-shaped local ZFS/restic/libkrun recovery-point gate
 - [`operations/logging.md`](operations/logging.md) — host journald, Vector,
   VictoriaLogs pilot, and staged operator validation
-- [`operations/media-automation.md`](operations/media-automation.md) — the
-  deployed Sonarr, Radarr, Prowlarr, and SABnzbd topology, configuration, and
-  operator runbook
+- [`operations/media-automation.md`](operations/media-automation.md) — media
+  automation endpoints, first-use configuration and operator checks
 - [`investigations/jellyfin-hardware-transcoding.md`](investigations/jellyfin-hardware-transcoding.md)
   — VM-isolated hardware transcoding investigation
 - [`investigations/sabnzbd-network-stall.md`](investigations/sabnzbd-network-stall.md)

@@ -36,66 +36,22 @@ uses its 1 GiB disk buffer and then backpressures journald. If journald itself
 reaches its configured limits, the oldest records can be vacuumed. Restarts
 may duplicate records and are acceptable for this pilot.
 
-## Fleet rollout plan
+## Fleet validation order
 
-The transport path is now considered high-confidence (approximately 90--95
-percent) for additional services. The remaining work is service-specific
-configuration and production evidence: enabling useful console output,
-confirming the expected records, and exercising outage, restart, and reboot
-recovery one application group at a time.
+The image generates Vector sources and service tags from each
+`container.log-driver = "journald"` declaration. Caddy and VictoriaMetrics
+have recorded production evidence. Validate the remaining configured
+sources in this order:
 
-The first logging expansion group is configured in the image and awaits its
-staged production validation:
+1. Observability and edge services, starting with the Group 1 checks below.
+2. Immich.
+3. Jellyfin runtime logs. Its file and transcode diagnostics remain available.
+4. Media automation, including Bazarr. The Servarr adapters emit structured
+   console logs and SABnzbd emits console output alongside its application files.
 
-- Garage
-- vmalert
-- Alertmanager
-- blackbox-exporter
-- Grafana
-- Jellyfin exporter
-
-The second expansion group is also configured, but must not be deployed until
-Group 1 passes its production gate:
-
-- Immich server
-- Immich machine learning
-- Immich PostgreSQL
-- Immich Valkey
-
-The third expansion group is configured behind both earlier production gates:
-
-- Jellyfin runtime logs
-
-The four media-automation services are already deployed and operational. Their
-runtime logging group is configured behind all three earlier logging gates:
-
-- Sonarr
-- Radarr
-- Prowlarr
-- SABnzbd
-
-The existing Caddy and VictoriaMetrics sources are the production-confirmed
-initial backfill and delivery test. Group 1 extends that same path. Keep the
-new group's status as configured-but-unvalidated until it has completed the
-read-only checks below and the sampled post-expansion outage, restart, and
-reboot checks. Validate each group before enabling the next one, while
-accepting the documented at-least-once duplicates and bounded eventual loss.
-
-The typed Quadlet schema is the source of truth for collection membership.
-Vector UID sources and their low-cardinality service tags are generated from
-each service's `container.log-driver = "journald"` declaration alongside the
-other fleet artifacts. This prevents
-the collector's UID selectors from becoming a separately maintained list and
-makes omissions or mismatched host identities fail during repository checks.
-
-After Group 1, validate the configured Immich logging group, followed by the
-configured Jellyfin runtime logging group. Keep Jellyfin's local file and
-transcode diagnostics in place; journald collection supplements those files.
-Then validate the configured Sonarr, Radarr, Prowlarr, and SABnzbd logging group
-against the already-deployed services. The repo-owned adapters provide
-structured Servarr console output and explicit SABnzbd console output while
-retaining the applications' file logs, so image vendoring is not a prerequisite
-for this transport path.
+Record service-specific evidence as each group passes. The presence of a
+generated source establishes collection configuration. The checks below
+establish delivery, outage buffering and recovery on the NAS.
 
 Caddy access logs remain a separate policy and volume decision from Caddy
 runtime logs. Host Mullvad and WireGuard logs are a separate host-networking
@@ -103,9 +59,9 @@ project, not a container-image logging migration. No disclosure or redaction
 gate is required for this single-owner personal NAS; the operator accepts the
 contents of these logs as part of the machine's private data.
 
-## Pre-expansion gate
+## Group 1 baseline
 
-Run these read-only checks on the NAS before deployment:
+Use these read-only checks to establish the NAS baseline:
 
 ```bash
 findmnt -no SOURCE,FSTYPE,TARGET -T /var
@@ -142,7 +98,7 @@ completed the read-only checks and the sampled recovery checks below:
 1. Read-only checks: service health, mounted storage, journal limits, Vector
    state placement, VictoriaLogs metrics, Grafana queries, buffer size, and
    SELinux denials.
-2. After Group 1 is enabled, stop VictoriaLogs once in a controlled window.
+2. After verifying Group 1 delivery, stop VictoriaLogs once in a controlled window.
    Confirm Vector remains running, the SSD buffer grows, and the buffer drains
    after VictoriaLogs recovers.
 3. Restart Vector once. Confirm checkpoint and buffer recovery; tolerate only

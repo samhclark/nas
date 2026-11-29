@@ -62,15 +62,9 @@ any guest.
 
 ## Mullvad-selected services
 
-The fleet declaration in `quadlets/_fleet.toml` selects Mullvad egress for the
-four media-automation services:
-
-| Service | TAP guest address | Guest listener |
-| --- | --- | --- |
-| Sonarr | `10.253.14.2/30` | `sonarr.krun:8989` |
-| Radarr | `10.253.15.2/30` | `radarr.krun:7878` |
-| Prowlarr | `10.253.16.2/30` | `prowlarr.krun:9696` |
-| SABnzbd | `10.253.17.2/30` | `sabnzbd.krun:8080` |
+Each selected service opts in with `egress = "mullvad"` under `[krun]` in
+its [Quadlet source](../../quadlets/). The [media automation runbook](../operations/media-automation.md)
+lists application endpoints and their consumers.
 
 The host creates `wg-arr` from the typed `[egress.mullvad]` declaration. Its
 address, peer public key, endpoint, `0.0.0.0/0` AllowedIPs, route table, and
@@ -104,7 +98,7 @@ query Comcast resolvers directly, and Mullvad's private DNS address is not
 used. The generated selected-service policy also prevents DNS from leaving by
 any interface other than Tailscale.
 
-The four management UIs are not published by the individual Quadlets. Caddy
+The media management UIs are not published by the individual Quadlets. Caddy
 is the only ingress path, using `sonarr.i.samhclark.com`,
 `radarr.i.samhclark.com`, `prowlarr.i.samhclark.com`, and
 `sabnzbd.i.samhclark.com`. The reusable Caddy private-ingress handler permits
