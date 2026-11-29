@@ -217,13 +217,6 @@ def _parse_dns(raw: object, name: str) -> tuple[ipaddress.IPv4Address | ipaddres
     return tuple(result)
 
 
-def _parse_sysctls(raw: object, name: str) -> tuple[str, ...]:
-    path = f"{name}: [container].sysctls"
-    if raw is None:
-        return ()
-    return _string_array(raw, path)
-
-
 def _parse_environment(raw: object, name: str) -> tuple[tuple[str, str], ...]:
     path = f"{name}: [container.environment]"
     if raw is None:
@@ -301,7 +294,7 @@ def _parse_container(raw: object, name: str) -> ContainerSpec:
             "image", "log-driver", "entrypoint", "enabled", "container-user",
             "health-cmd",
             "no-new-privileges", "drop-capabilities", "shm-size-mib", "dns",
-            "sysctls", "environment", "volumes", "secrets", "endpoints", "exec",
+            "environment", "volumes", "secrets", "endpoints", "exec",
         },
     )
     image = _string(_required(table, "image", path), f"{path}.image")
@@ -338,7 +331,6 @@ def _parse_container(raw: object, name: str) -> ContainerSpec:
             else None
         ),
         dns=_parse_dns(table.get("dns"), name),
-        sysctls=_parse_sysctls(table.get("sysctls"), name),
         environment=_parse_environment(table.get("environment"), name),
         volumes=_parse_volumes(table.get("volumes"), name),
         secrets=_parse_secrets(table.get("secrets"), name),

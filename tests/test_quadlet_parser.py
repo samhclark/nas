@@ -203,12 +203,11 @@ target = "/state"
             "[host].display-name",
         )
 
-    def test_parses_typed_endpoints_dns_sysctls_and_secrets_in_source_order(self):
+    def test_parses_typed_endpoints_dns_and_secrets_in_source_order(self):
         service = self.load(
             service_toml(
                 container="""
 dns = ["100.100.100.100", "2001:db8::53"]
-sysctls = ["net.ipv4.ip_forward=1"]
 
 [[container.endpoints]]
 name = "http"
@@ -240,7 +239,6 @@ name = "token"
             service.container.endpoints[1].publication,
             "127.0.0.1:5353",
         )
-        self.assertEqual(service.container.sysctls, ("net.ipv4.ip_forward=1",))
         self.assertEqual(service.container.secrets[0].name, "token")
 
     def test_rejects_invalid_port_declarations(self):
@@ -535,9 +533,6 @@ shm-size-mib = 128'''
                     "[container.environment]\n"
                     'DOLLAR = "${USER}"'
                 )
-            ),
-            "[container].sysctls": service_toml(
-                container='sysctls = ["net.ipv4.ip_forward=%n"]'
             ),
             "[container].exec": service_toml(container='exec = "server; reboot"'),
             "[container].entrypoint": service_toml(
