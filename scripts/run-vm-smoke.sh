@@ -11,7 +11,7 @@ readonly qemu="${QEMU_BIN:-qemu-system-x86_64}"
 readonly qemu_img="${QEMU_IMG_BIN:-qemu-img}"
 readonly jq="${JQ_BIN:-jq}"
 readonly timeout_bin="${TIMEOUT_BIN:-timeout}"
-readonly ovmf="${OVMF_CODE:-/usr/share/edk2/ovmf/OVMF_CODE.fd}"
+readonly ovmf="${OVMF_CODE:-/usr/share/edk2/ovmf/OVMF.stateless.fd}"
 
 [[ "${qcow_argument}" == /* ]] || {
     printf 'QCOW must be an absolute path\n' >&2

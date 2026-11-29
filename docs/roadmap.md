@@ -82,16 +82,11 @@ called out. A task is not active merely because it is listed here.
   sampled outage, Vector restart and clean reboot for the first expansion. Archive
   closeout evidence and simplify the active status afterward. The exact
   sequence remains in [`operations/logging.md`](operations/logging.md).
-- [ ] **R6 — Run the first real boot-image VM smoke.** The safe QCOW2/QEMU
-  harness exists and its runner behavior is tested, but no end-to-end guest
-  pass has been recorded. `bcvk` 0.18.0 is installed on the development host.
-  First use `bcvk to-disk --format=qcow2` to create a fresh image for the
-  existing `make test-vm` contract. Then spike `bcvk ephemeral run --ignition`
-  as a possible simpler runner; keep the existing no-network, no-production-
-  storage, no-secrets boundary. Upstream documents ephemeral, to-disk, and
-  libvirt workflows in the [bcvk project](https://github.com/bootc-dev/bcvk).
-  Do not replace the current harness until bcvk proves the same isolation and
-  assertions.
+- [x] **R6 — Run the first real boot-image VM smoke.** The laptop booted the
+  checkout's NAS image with no NIC, storage pool or production secrets on
+  2026-11-29. QEMU exited successfully with the pass marker and an unchanged
+  base disk. See [release and testing](architecture/release-and-testing.md#testing-ladder).
+  A simpler runner can be reconsidered if it preserves these checks and isolation.
 
 ## Tier 2: improve daily operation
 

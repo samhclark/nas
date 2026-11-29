@@ -37,12 +37,14 @@ publish current-boot readiness without repair and without storage mutations.
 This is separate from an empty-state preparation test because container-root
 or subordinate-ID descendants may only appear after first use.
 
-Layers 1 and 2 are active. Every `make build` runs the exact-image contract
+Every `make build` runs the exact-image contract
 against the tag it just produced; `make verify-image` can repeat that read-only
 contract without rebuilding.
 
-The layer 3 runner is implemented as an opt-in local test for a separately
-created, fresh QCOW2:
+For layer 3, supply a fresh standalone Fedora CoreOS QEMU disk built from the
+same checkout. The runner renders the storage masks from the checkout and
+verifies them against the manifests in the guest. Use stateless UEFI firmware
+with the runner's `-bios` option (`OVMF_CODE` overrides the Fedora path).
 
 ```console
 make deps-vm
@@ -62,27 +64,33 @@ logs are retained under `build/vm-smoke/`; there is intentionally no cleanup
 routine. The strict build-context allowlist and exact-image contract separately
 prove that `tests/`, this fixture, and the host runner are not shipped.
 
+Build the disk separately. For a native QEMU layout, the CoreOS project
+documents conversion of a local OCI archive with `--platforms qemu` and
+`--osname=fedora-coreos` in a dedicated build environment.
+[CoreOS disk image instructions](https://github.com/coreos/custom-coreos-disk-images#creating-disk-boot-images-from-the-container-image).
+
 This VM smoke is evidence for host boot contracts only. It is intentionally
 storage-free and networkless, so it is not evidence for ZFS behavior,
 service-created descendants, service readiness, or the full application
 lifecycle. A production NAS reboot remains the final integration gate for
 those properties.
 
-The runner has passed behavioral fake-tool safety tests, strict Butane
-validation, and a local QEMU capability probe, but an end-to-end guest pass is
-not claimed yet because no fresh QCOW2 was available during implementation.
-`make check` validates the test Ignition; actually booting the VM is not part of
-`make check`, `make test`, `make build`, `make all`, or CI.
+On 2026-11-29, `make test-vm` passed on the laptop with Fedora CoreOS
+45.20261030.3.1 and the locally built NAS image
+`sha256:62297d3f947cd923e3601d69fbee2a200cd66f988bf1b85dbd2cac7cd19adfbe`.
+The guest printed `NAS_VM_SMOKE_PASS`, QEMU exited successfully, and the
+standalone QCOW2 retained its original hash. The run covered all 19 service
+accounts and their Quadlets. `make check` validates the Ignition separately.
+The guest boot remains opt-in.
 
-Automatic OCI-to-QCOW2 conversion is deliberately outside the current runner.
-`bcvk` 0.18.0 is now installed on the development host and provides both
-`to-disk --format=qcow2` and direct ephemeral boot with Ignition injection.
-The first integration task is to use its to-disk path to supply a fresh image
-to the existing runner, then compare its ephemeral path with the runner's
-isolation and assertion contract. Do not add automatic conversion or replace
-the runner until that end-to-end evidence exists; track this as R6 in the
-[`roadmap`](../roadmap.md). The older `bootc-image-builder` path is
-[deprecated upstream](https://osbuild.org/docs/bootc/deprecation-notice/).
+The laptop used a `bcvk to-disk --filesystem ext4` installation of the local
+image. Its generic bootc layout needed adaptation for FCOS. The verified disk
+had separate filesystems labeled `boot` and `root`, explicit mounts for
+`/boot`, `/boot/efi` and the deployment's writable `/var`, and Linux data
+partition types for boot and root. Its boot entry kept the OSTree deployment,
+`ignition.platform.id=qemu ignition.firstboot console=ttyS0`, and omitted the
+generic `root=` and `rw` arguments so FCOS could order its first-boot mounts.
+The runner supplies only the test Ignition and boots this disk in snapshot mode.
 
 A scratch ZFS-pool acceptance VM is deliberately deferred. No pool fixture or
 teardown helper may be shipped in the image, and no test is allowed to target

@@ -16,7 +16,6 @@ GRAFANA_PATH = (
     / "overlay-root/usr/share/nas/grafana/provisioning/datasources/datasources.yml"
 )
 PROMSCRAPE_PATH = REPO / "overlay-root/usr/share/nas/victoria-metrics/promscrape.yml"
-VM_SMOKE_PATH = REPO / "tests/vm-smoke.bu"
 GRAFANA_TOML_PATH = REPO / "quadlets/grafana.toml"
 QUADLET_PATH = (
     REPO

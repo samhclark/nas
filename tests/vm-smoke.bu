@@ -2,7 +2,21 @@ variant: fcos
 version: 1.6.0
 
 storage:
+  links:
+    - path: /etc/systemd/network/70-wg-arr.netdev
+      target: /dev/null
+    - path: /etc/systemd/system/multi-user.target.wants/nas-vm-smoke.service
+      target: /etc/systemd/system/nas-vm-smoke.service
   files:
+    # The laptop has no Mullvad credential. Order TAP creation after the
+    # fleet accounts, whose preparation units all finish before sysinit.
+    - path: /etc/systemd/system/systemd-networkd.service.d/10-nas-krun-accounts.conf
+      overwrite: true
+      mode: 0644
+      contents:
+        inline: |
+          [Unit]
+          After=sysinit.target
     - path: /etc/nas-vm-smoke
       mode: 0755
       overwrite: true
@@ -15,7 +29,7 @@ storage:
           fail() {
               local status="$?"
               trap - ERR TERM
-              printf 'NAS_VM_SMOKE_FAIL status=%s\n' "${status}"
+              printf 'NAS_VM_SMOKE_FAIL status=%s line=%s\n' "${status}" "${BASH_LINENO[0]}"
               systemctl poweroff --no-block || true
               exit "${status}"
           }
@@ -34,7 +48,7 @@ storage:
           modprobe zfs
           [[ -d /sys/module/zfs ]]
           modinfo -F vermagic zfs | grep -Fq "$(uname -r)"
-          semodule -l | grep -Eq '^nas-krun-tun[[:space:]]'
+          semodule -l | grep -Fx 'nas-krun-tun' >/dev/null
 
           while IFS=: read -r user _ _; do
               getent passwd "${user}" >/dev/null
@@ -47,7 +61,7 @@ storage:
 
           while IFS= read -r unit; do
               [[ -z "${unit}" || "${unit}" == \#* ]] && continue
-              [[ "$(systemctl is-enabled "${unit}")" == "masked" ]]
+              [[ "$(systemctl show --property=LoadState --value "${unit}")" == "masked" ]]
           done < /usr/share/nas/fleet/storage-units.list
 
           while IFS=$'\t' read -r tap user_unit _; do
@@ -83,7 +97,11 @@ storage:
               sleep 1
           done
           nft list table ip nas_krun_nat >/dev/null
-          [[ -z "$(systemctl --failed --no-legend --plain)" ]]
+          failed_units="$(systemctl --failed --no-legend --plain --full)"
+          if [[ -n "${failed_units}" ]]; then
+              printf '%s\n' "${failed_units}"
+              false
+          fi
 
           printf 'NAS_VM_SMOKE_PASS\n'
           systemctl poweroff --no-block
@@ -91,7 +109,6 @@ storage:
 systemd:
   units:
     - name: nas-vm-smoke.service
-      enabled: true
       contents: |
         [Unit]
         Description=Run isolated NAS VM assertions
@@ -102,8 +119,6 @@ systemd:
         ExecStart=/etc/nas-vm-smoke
         TimeoutStartSec=120
 
-        [Install]
-        WantedBy=multi-user.target
     - name: user@.service
       mask: true
     - name: bootc-fetch-apply-updates.timer
