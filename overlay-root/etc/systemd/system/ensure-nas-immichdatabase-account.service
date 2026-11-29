@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-immichdatabase-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_immichdatabase 51140 511400000 65536
 RemainAfterExit=yes
 
 [Install]

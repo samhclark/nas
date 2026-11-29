@@ -34,7 +34,6 @@ from .render_manifest import (
 from .render_fleet import fleet_groups_sysusers_conf
 from .render_service import (
     container_unit,
-    ensure_account_script,
     ensure_account_unit,
     sysusers_conf,
     tmpfiles_conf,
@@ -97,15 +96,10 @@ def compile_fleet(fleet: Fleet) -> tuple[Artifact, ...]:
                 tmpfiles_conf(service),
             ),
             Artifact(
-                Path(f"usr/local/bin/ensure-nas-{host.slug}-account.sh"),
-                ensure_account_script(service, fleet),
-                executable=True,
-            ),
-            Artifact(
                 Path(
                     f"etc/systemd/system/ensure-nas-{host.slug}-account.service"
                 ),
-                ensure_account_unit(service),
+                ensure_account_unit(service, fleet),
             ),
         ]
         if service.active_tap:

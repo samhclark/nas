@@ -123,12 +123,11 @@ class FleetIdentityTests(unittest.TestCase):
         self.assertNotIn("_nas_service:52000:1", artifacts[Path("etc/subuid")])
         self.assertIn("_nas_service:519990000:65536\n", artifacts[Path("etc/subgid")])
         self.assertIn("_nas_service:52000:1\n", artifacts[Path("etc/subgid")])
-        account_script = artifacts[
-            Path("usr/local/bin/ensure-nas-service-account.sh")
-        ]
+        account_unit = artifacts[Path("etc/systemd/system/ensure-nas-service-account.service")]
         self.assertIn(
-            'ensure_exact_subid_entry /etc/subgid "52000" "1"',
-            account_script,
+            "ExecStart=/usr/local/bin/nas-ensure-service-account.sh "
+            "_nas_service 51999 519990000 65536 52000\n",
+            account_unit,
         )
 
     def test_rejects_undefined_groups_duplicate_groups_and_conflicts(self):

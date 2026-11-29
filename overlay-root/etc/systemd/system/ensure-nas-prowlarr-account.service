@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-prowlarr-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_prowlarr 51430 514300000 65536
 RemainAfterExit=yes
 
 [Install]

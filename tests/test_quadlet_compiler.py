@@ -206,16 +206,12 @@ class FleetManifestTests(unittest.TestCase):
         self.assertNotIn('restorecon -F -R "${image_assets[@]}"', containerfile)
         self.assertNotIn('/var/lib/grafana(/.*)?', containerfile)
 
+        script = (REPO / "overlay-root/usr/local/bin/nas-ensure-service-account.sh").read_text()
         for service in self.fleet.services:
-            script = self.artifacts[
-                Path(
-                    f"usr/local/bin/ensure-nas-{service.host.slug}-account.sh"
-                )
-            ]
             if service.assets is not None:
                 self.assertNotIn(service.assets.path, script)
-            self.assertNotIn("semanage fcontext", script)
-            self.assertNotIn("restorecon", script)
+        self.assertNotIn("semanage fcontext", script)
+        self.assertNotIn("restorecon", script)
 
 
 class StartupPolicyTests(unittest.TestCase):

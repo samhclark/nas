@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-bazarr-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_bazarr 51450 514500000 65536 52000
 RemainAfterExit=yes
 
 [Install]

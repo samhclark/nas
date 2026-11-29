@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-caddy-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_caddy 51310 513100000 65536
 RemainAfterExit=yes
 
 [Install]

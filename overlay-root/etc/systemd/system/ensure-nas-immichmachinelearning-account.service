@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-immichmachinelearning-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_immichmachinelearning 51160 511600000 65536
 RemainAfterExit=yes
 
 [Install]

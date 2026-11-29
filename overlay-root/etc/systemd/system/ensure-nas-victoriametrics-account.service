@@ -8,7 +8,7 @@ ConditionPathExists=/etc/passwd
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/ensure-nas-victoriametrics-account.sh
+ExecStart=/usr/local/bin/nas-ensure-service-account.sh _nas_victoriametrics 51250 512500000 65536
 RemainAfterExit=yes
 
 [Install]
