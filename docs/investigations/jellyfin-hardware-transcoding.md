@@ -6,8 +6,9 @@ Both the bundled Linux 6.12.91 guest and an external Linux 6.18.42 guest with
 Mesa 26.1.5 exposed only `VAEntrypointVideoProc` and rejected VirtIO-GPU
 commands. The external kernel booted successfully, so kernel age alone did
 not explain the missing codecs.
-Ordinary rootless crun with direct GPU access confirmed that the host could
-encode and decode. Production Jellyfin and its plugins require the VM boundary.
+With direct GPU access under ordinary rootless crun, `vainfo` advertised
+Intel encode and decode entrypoints. Production Jellyfin and its plugins
+require the VM boundary.
 
 Use the [playback dashboard](../operations/jellyfin-monitoring.md) to measure
 representative client workloads after scans and subtitle extraction settle.
@@ -25,8 +26,9 @@ one bounded private-kernel follow-up is to adapt libkrunfw 5.5.0's
 to the existing [external-kernel prototype](../../containers/jellyfin-krun-kernel-prototype/README.md).
 Keep the image, Mesa version, GPU flags, isolated passt runner, and capability
 criterion comparable. Capture negotiated virtio-gpu features, initialization
-logs, and the full `vainfo` output. If it still exposes only `VAEntrypointVideoProc`, stop private microVM GPU
-work unless upstream identifies another specific, bounded missing component.
+logs, and the full `vainfo` output. If it still exposes only
+`VAEntrypointVideoProc`, stop private microVM GPU work unless upstream
+identifies another specific, bounded missing component.
 
 If decode or encode entrypoints appear, prove the corresponding VA-API operation
 with ffmpeg from the fleet's pinned Jellyfin image before considering production
