@@ -8,8 +8,8 @@ The restore procedure and the November 2026 laptop drill are in the
 ## Daily backup
 
 At 04:00 America/Chicago, after Immich's scheduled 02:00 dump, the runner checks
-that the newest dump is nonempty, gzip-valid, stable while checked and less
-than 26 hours old. It measures regular-file bytes outside `.zfs` and takes a
+that the newest dump is nonempty, gzip-valid, stable while checked and at most
+26 hours old. It measures regular-file bytes outside `.zfs` and takes a
 nonrecursive snapshot of `tank/immich-server/library`. This captures uploaded
 and managed originals, profiles and database dumps. Generated thumbnails and
 encoded videos live on child datasets. Live PostgreSQL storage, queue state,
@@ -21,8 +21,9 @@ mounts the staging snapshot read-only and the encrypted repository at
 password. Only the photo-reading invocation gets `CAP_DAC_READ_SEARCH` to
 traverse the private snapshot. Any nonzero restic exit, including status 3,
 fails the run. The newest matching snapshot must contain files and account
-for at least 99% of the measured bytes. The runner forgets incomplete points
-before mirroring and advances local success only after a structural check.
+for at least 99% of the measured bytes. If a successful backup produces a snapshot below those thresholds, the
+runner attempts to forget it and stops before mirroring. Local success
+advances only after a structural check.
 It cleans up its staging snapshot on exit. Later runs may remove stale
 backup-owned staging snapshots older than 48 hours if they have no holds or clones.
 
@@ -55,7 +56,7 @@ credentials and the repository password available outside the NAS.
 
 | Command | Effect |
 | --- | --- |
-| `nas-backup-immich init` | Initializes an empty repository and performs the first mirror. A retry authenticates the initialized repository and verifies it still has zero snapshots. |
+| `nas-backup-immich init` | Initializes an empty repository and performs the first mirror. After an interrupted first mirror, a retry requires the repository config and local-success marker, authenticates the repository and confirms it still has zero snapshots. |
 | `nas-backup-immich run` | Creates and checks a local recovery point and mirrors it to B2. |
 | `nas-backup-immich maintain` | Applies retention and checks local and remote integrity. |
 | `nas-backup-immich status` | Reads capacity, repository size, success timestamps and staging-snapshot counts. |
