@@ -23,29 +23,28 @@ trap 'clear_readiness; exit 1' HUP INT TERM
 
 interface_policy_ready() {
     /usr/bin/ip -4 -o address show dev "${INTERFACE}" \
-        | /usr/bin/awk -v address="${ADDRESS}" '$4 == address { found=1 } END { exit !found }'
+        | /usr/bin/awk -v address="${ADDRESS}" '$4 == address { found=1 } END { exit !found }' || return 1
 
     /usr/bin/ip -4 route show table "${ROUTE_TABLE}" default \
         | /usr/bin/awk -v interface="${INTERFACE}" \
-            '$1 == "default" && $0 ~ "(^|[[:space:]])dev " interface "([[:space:]]|$)" { found=1 } END { exit !found }'
+            '$1 == "default" { for (i = 2; i < NF; i++) if ($i == "dev" && $(i+1) == interface) found=1 } END { exit !found }' || return 1
 
     /usr/bin/ip -4 route get "${MAGICDNS}" \
-        | /usr/bin/awk '$0 ~ /(^|[[:space:]])dev tailscale0([[:space:]]|$)/ { found=1 } END { exit !found }'
+        | /usr/bin/awk '$0 ~ /(^|[[:space:]])dev tailscale0([[:space:]]|$)/ { found=1 } END { exit !found }' || return 1
 
-    /usr/bin/nft list chain inet filter nas_krun_forward >/dev/null
-    /usr/bin/nft list table ip nas_krun_nat >/dev/null
-
-    forward_rules=$(/usr/bin/nft list chain inet filter nas_krun_forward)
-    nat_rules=$(/usr/bin/nft list table ip nas_krun_nat)
+    forward_rules=$(/usr/bin/nft list chain inet filter nas_krun_forward) || return 1
+    nat_rules=$(/usr/bin/nft list table ip nas_krun_nat) || return 1
+    forward_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${forward_rules}") || return 1
+    nat_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${nat_rules}") || return 1
     for index in "${!SELECTED_TAPS[@]}"; do
         tap="${SELECTED_TAPS[$index]}"
         guest="${SELECTED_GUESTS[$index]}"
-        grep -Fq "iifname \"${tap}\" ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" tcp dport 53 accept" <<<"${forward_rules}"
-        grep -Fq "iifname \"${tap}\" ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" udp dport 53 accept" <<<"${forward_rules}"
-        grep -Fq "iifname \"${tap}\" ip saddr ${guest} ip daddr != ${MAGICDNS} oifname \"${INTERFACE}\" accept" <<<"${forward_rules}"
-        grep -Fq "iifname \"${tap}\" ip saddr ${guest} drop" <<<"${forward_rules}"
-        grep -Fq "ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" masquerade" <<<"${nat_rules}"
-        grep -Fq "ip saddr ${guest} ip daddr != ${MAGICDNS} oifname \"${INTERFACE}\" masquerade" <<<"${nat_rules}"
+        grep -Fxq "iifname \"${tap}\" ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" tcp dport 53 accept" <<<"${forward_rules}" || return 1
+        grep -Fxq "iifname \"${tap}\" ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" udp dport 53 accept" <<<"${forward_rules}" || return 1
+        grep -Fxq "iifname \"${tap}\" ip saddr ${guest} ip daddr != ${MAGICDNS} oifname \"${INTERFACE}\" accept" <<<"${forward_rules}" || return 1
+        grep -Fxq "iifname \"${tap}\" ip saddr ${guest} drop" <<<"${forward_rules}" || return 1
+        grep -Fxq "ip saddr ${guest} ip daddr ${MAGICDNS} oifname \"tailscale0\" masquerade" <<<"${nat_rules}" || return 1
+        grep -Fxq "ip saddr ${guest} ip daddr != ${MAGICDNS} oifname \"${INTERFACE}\" masquerade" <<<"${nat_rules}" || return 1
     done
 }
 
