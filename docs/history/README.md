@@ -20,6 +20,11 @@ work, and never execute its commands against the NAS.
   platform migrations
 - `deployments/` — one-time preflight and rollout checklists for completed
   service deployments
+- `investigations/` — dated evidence from completed investigation phases
+
+Investigation evidence:
+
+- [`investigations/jellyfin-hardware-transcoding-2026-08-06.md`](investigations/jellyfin-hardware-transcoding-2026-08-06.md) — GPU and external-kernel probe results
 
 Recent deployment retrospectives:
 
