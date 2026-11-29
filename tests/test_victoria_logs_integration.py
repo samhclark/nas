@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -151,7 +152,8 @@ class VictoriaLogsIntegrationTests(unittest.TestCase):
     def test_vm_smoke_masks_new_zfs_preparation_unit(self):
         self.assertIn(
             "name: nas-prepare-victoria-logs-storage.service\n      mask: true",
-            VM_SMOKE_PATH.read_text(),
+            subprocess.run([REPO / "scripts/prepare-vm-smoke.sh"], check=True,
+                           capture_output=True, text=True).stdout,
         )
 
 

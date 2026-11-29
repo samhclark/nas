@@ -65,10 +65,11 @@ readonly serial_log="${run_dir}/serial.log"
 readonly normalized_serial="${run_dir}/serial.normalized.log"
 readonly qemu_log="${run_dir}/qemu.log"
 
-"${container_cli}" run --rm --interactive --network=none --pull=never \
+"${repo}/scripts/prepare-vm-smoke.sh" |
+    "${container_cli}" run --rm --interactive --network=none --pull=never \
     --read-only --cap-drop=all \
     --security-opt=no-new-privileges \
-    "${butane_image}" --strict < "${repo}/tests/vm-smoke.bu" > "${ignition}"
+    "${butane_image}" --strict > "${ignition}"
 
 before_hash="$(sha256sum -- "${qcow}")"
 readonly before_hash

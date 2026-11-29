@@ -120,10 +120,12 @@ check-ignition: ## Validate Butane strictly without writing ignition.json
 		$(BUTANE_IMAGE) --strict < butane.yaml >/dev/null
 
 .PHONY: check-vm-ignition
+check-vm-ignition: SHELL := /bin/bash
 check-vm-ignition: ## Validate the storage-free VM smoke Ignition fixture
-	@$(PODMAN) run --rm --interactive --network=none \
+	@set -o pipefail; ./scripts/prepare-vm-smoke.sh | \
+		$(PODMAN) run --rm --interactive --network=none \
 		--read-only --cap-drop=all --security-opt=no-new-privileges \
-		$(BUTANE_IMAGE) --strict < tests/vm-smoke.bu >/dev/null
+		$(BUTANE_IMAGE) --strict >/dev/null
 
 .PHONY: check-zfs-available
 check-zfs-available: ## Verify prebuilt ZFS kmods exist for the current versions
