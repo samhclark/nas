@@ -121,26 +121,13 @@ application log payloads; the bounded Vector journal tail remains visible for
 collector diagnostics:
 
 ```bash
-for spec in \
-  '_nas_caddy 51310 caddy.service' \
-  '_nas_victoriametrics 51250 victoria-metrics.service' \
-  '_nas_garage 51110 garage.service' \
-  '_nas_vmalert 51220 vmalert.service' \
-  '_nas_blackbox 51230 blackbox-exporter.service' \
-  '_nas_alertmanager 51240 alertmanager.service' \
-  '_nas_grafana 51210 grafana.service' \
-  '_nas_immichserver 51130 immich-server.service' \
-  '_nas_immichdatabase 51140 immich-database.service' \
-  '_nas_immichvalkey 51150 immich-valkey.service' \
-  '_nas_immichmachinelearning 51160 immich-machine-learning.service' \
-  '_nas_jellyfin 51120 jellyfin.service' \
-  '_nas_jellyfinmetrics 51260 jellyfin-exporter.service' \
-  '_nas_sonarr 51410 sonarr.service' \
-  '_nas_radarr 51420 radarr.service' \
-  '_nas_prowlarr 51430 prowlarr.service' \
-  '_nas_sabnzbd 51440 sabnzbd.service' \
-  '_nas_victorialogs 51270 victoria-logs.service'; do
-  read -r user uid unit <<<"${spec}"
+quadlets=(/etc/containers/systemd/users/[0-9]*/*.container)
+for file in "${quadlets[@]}"; do
+  directory="${file%/*}"
+  uid="${directory##*/}"
+  user="$(id -nu "${uid}")" || break
+  service="${file##*/}"
+  unit="${service%.container}.service"
   printf '\n== %s (%s) ==\n' "${unit}" "${uid}"
   sudo systemctl is-active "user@${uid}.service"
   sudo -u "${user}" env \
@@ -184,10 +171,10 @@ curl -fsS http://127.0.0.1:3000/api/datasources/name/VictoriaLogs |
   jq -e '{name,type,url,isDefault,jsonData}'
 
 printf '\n== VictoriaLogs count-only checks (last 24h) ==\n'
-for service in \
-  caddy victoria-metrics garage vmalert blackbox-exporter alertmanager grafana \
-  immich-server immich-database immich-valkey immich-machine-learning \
-  jellyfin jellyfin-exporter sonarr radarr prowlarr sabnzbd; do
+for file in "${quadlets[@]}"; do
+  grep -Fxq 'LogDriver=journald' "${file}" || continue
+  service="${file##*/}"
+  service="${service%.container}"
   curl -fsSG http://127.0.0.1:9428/select/logsql/query \
     --data-urlencode "query=_stream:{host=\"nas\",service=\"${service}\"} | stats count()" \
     --data-urlencode 'start=now-24h' \
