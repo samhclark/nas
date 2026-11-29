@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -154,9 +155,6 @@ class MullvadEgressTests(unittest.TestCase):
             artifact.path: artifact.content
             for artifact in compile_fleet(current_fleet())
         }
-        script = artifacts[
-            Path("usr/local/bin/nas-egress-mullvad-readiness.sh")
-        ]
         unit = artifacts[
             Path("etc/systemd/system/nas-egress-mullvad.service")
         ]
@@ -164,31 +162,6 @@ class MullvadEgressTests(unittest.TestCase):
             Path("usr/share/nas/fleet/egress-units.list")
         ]
 
-        self.assertIn("clear_readiness", script)
-        self.assertIn(
-            "# A marker from an earlier boot must never authorize a selected guest",
-            script,
-        )
-        self.assertLess(
-            script.index("clear_readiness\n    echo"),
-            script.index("deadline=$((SECONDS + MAX_WAIT_SECONDS))"),
-        )
-        self.assertIn('ip -4 -o address show dev "${INTERFACE}"', script)
-        self.assertIn('table "${ROUTE_TABLE}" default', script)
-        self.assertIn('route get "${MAGICDNS}"', script)
-        self.assertIn("nas_krun_forward", script)
-        self.assertIn("nas_krun_nat", script)
-        self.assertIn("/proc/sys/kernel/random/boot_id", script)
-        self.assertIn("mv -f \"${READY_TEMP}\" \"${READY_FILE}\"", script)
-        self.assertIn("not a WireGuard handshake", script)
-        self.assertIn(
-            'oifname \\\"${INTERFACE}\\\" accept',
-            script,
-        )
-        self.assertIn(
-            'oifname \\\"${INTERFACE}\\\" masquerade',
-            script,
-        )
         self.assertIn(
             "ExecStart=/usr/local/bin/nas-egress-mullvad-readiness.sh publish",
             unit,
@@ -205,6 +178,113 @@ class MullvadEgressTests(unittest.TestCase):
         ):
             self.assertIn(dependency, unit)
         self.assertIn("nas-egress-mullvad.service", manifest)
+
+    def test_readiness_requires_every_probe_and_exact_rule(self):
+        fleet = current_fleet()
+        artifacts = {a.path: a.content for a in compile_fleet(fleet)}
+        script = artifacts[Path("usr/local/bin/nas-egress-mullvad-readiness.sh")]
+        forward = artifacts[Path("etc/nftables/nas-krun-filter.nft")].splitlines()
+        nat = artifacts[Path("etc/nftables/nas-krun-nat.nft")].splitlines()
+        selected = [s for s in fleet.active_taps if s.krun.egress == "mullvad"]
+        first = selected[0]
+        # nft prints rule lines with indentation; keep the generated policy as input.
+        forward_rules = [
+            line for line in forward
+            if f'iifname "{first.tap_name}" ip saddr {first.tap_guest.ip}' in line
+            and "ct state" not in line
+            and ("100.100.100.100" in line or line.strip().endswith(" drop"))
+        ]
+        nat_rules = [
+            line for line in nat
+            if f"ip saddr {first.tap_guest.ip} ip daddr" in line
+            and "100.100.100.100" in line
+        ]
+        self.assertEqual(len(forward_rules), 4)
+        self.assertEqual(len(nat_rules), 2)
+        with tempfile.TemporaryDirectory() as name:
+            directory = Path(name)
+            ip = directory / "ip"
+            ip.write_text("""#!/bin/bash
+case "$*" in
+  *address*) key=address; output='1: wg-test.1 inet 10.72.38.9/32 scope global';;
+  *'route show'*) key=route; output="default dev ${ROUTE_DEV:-wg-test.1}";;
+  *'route get'*) key=magicdns; output='100.100.100.100 dev tailscale0';;
+  *) exit 1;;
+esac
+[[ ${FAIL:-} != "$key" ]] || exit 1
+printf '%s\n' "$output"
+""")
+            nft = directory / "nft"
+            nft.write_text("""#!/bin/bash
+case "$*" in
+  *nas_krun_forward*) key=forward;;
+  *nas_krun_nat*) key=nat;;
+  *) exit 1;;
+esac
+printf '%s\n' "$key" >> "$CALLS"
+[[ ${FAIL:-} != "$key" ]] || exit 1
+cat "$DATA/$key"
+""")
+            ip.chmod(0o755)
+            nft.chmod(0o755)
+            ready = directory / "ready-dir"
+            script = script.replace('/usr/bin/ip', str(ip))
+            script = script.replace('/usr/bin/nft', str(nft))
+            script = script.replace('READY_DIR=/run/nas-egress/mullvad',
+                                    f'READY_DIR={ready}')
+            script = script.replace('INTERFACE=wg-arr', 'INTERFACE=wg-test.1')
+            script = script.replace(
+                'clear_readiness() {',
+                'install() { mkdir -p "${@: -1}"; }\n'
+                'chown() { :; }\n'
+                'sleep() { return 1; }\n'
+                'clear_readiness() {',
+            )
+            probe = directory / "probe"
+            probe.write_text(script)
+            env = {**os.environ, "DATA": name, "CALLS": str(directory / "calls")}
+            forward = [line.replace('"wg-arr"', '"wg-test.1"') for line in forward]
+            nat = [line.replace('"wg-arr"', '"wg-test.1"') for line in nat]
+
+            def run(fwd=forward, nat_input=nat, fail="", route_dev="wg-test.1"):
+                (directory / "forward").write_text('\n'.join(fwd) + '\n')
+                (directory / "nat").write_text('\n'.join(nat_input) + '\n')
+                (directory / "calls").write_text('')
+                ready.mkdir(exist_ok=True)
+                marker = ready / "ready"
+                marker.write_text("stale\n")
+                result = subprocess.run(
+                    ['bash', str(probe), 'publish'],
+                    env={**env, "FAIL": fail, "ROUTE_DEV": route_dev},
+                    capture_output=True, text=True,
+                )
+                if result.returncode:
+                    self.assertFalse(marker.exists(), result.stderr)
+                return result
+
+            self.assertEqual(run().returncode, 0)
+            self.assertEqual(
+                (ready / "ready").read_text(),
+                Path('/proc/sys/kernel/random/boot_id').read_text(),
+            )
+            self.assertEqual(
+                (directory / "calls").read_text().splitlines(), ["forward", "nat"]
+            )
+            for failure in ("address", "route", "magicdns", "forward", "nat"):
+                with self.subTest(failure=failure):
+                    self.assertNotEqual(run(fail=failure).returncode, 0)
+            self.assertNotEqual(run(route_dev="wg-testX1").returncode, 0)
+            for rules, source, argument in (
+                (forward_rules, forward, "fwd"), (nat_rules, nat, "nat_input")
+            ):
+                for original in rules:
+                    rule = original.replace('"wg-arr"', '"wg-test.1"')
+                    with self.subTest(rule=rule):
+                        altered = [line for line in source if line != rule]
+                        self.assertNotEqual(run(**{argument: altered}).returncode, 0)
+                        # Additional predicates make a rule semantically different.
+                        altered.append(rule + ' counter')
+                        self.assertNotEqual(run(**{argument: altered}).returncode, 0)
 
     def test_selected_tap_routing_rules_are_ordered_and_unselected_is_unchanged(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
