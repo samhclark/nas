@@ -53,9 +53,6 @@ name = "http"
 port = 9696
 consumers = ["caddy", "sonarr", "radarr"]
 
-[assets]
-path = "/usr/share/nas/prowlarr"
-
 [[storage]]
 name = "config"
 kind = "managed-zfs"

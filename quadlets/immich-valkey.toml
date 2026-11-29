@@ -28,9 +28,6 @@ source = "/usr/share/nas/immich-valkey"
 target = "/usr/share/nas/immich-valkey"
 options = "ro"
 
-[assets]
-path = "/usr/share/nas/immich-valkey"
-
 [krun]
 cpus = 1
 ram-mib = 512

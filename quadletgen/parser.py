@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Literal, Mapping, NoReturn
 
 from .model import (
-    AssetsSpec,
     ConfigError,
     ContainerSpec,
     Dependency,
@@ -422,21 +421,6 @@ def _parse_krun(raw: object, name: str) -> KrunTap:
     )
 
 
-def _parse_assets(
-    raw: object,
-    name: str,
-) -> AssetsSpec | None:
-    if raw is None:
-        return None
-    path = f"{name}: [assets]"
-    table = _table(raw, path, {"path"})
-    asset_path = _string(
-        _required(table, "path", path),
-        f"{path}.path",
-    )
-    return AssetsSpec(asset_path)
-
-
 def _parse_unit(raw: object, name: str) -> UnitSpec:
     if raw is None:
         return UnitSpec()
@@ -777,7 +761,6 @@ def load_service(toml_path: Path) -> Service:
             "krun",
             "storage",
             "shared-storage",
-            "assets",
             "startup",
             "unit",
         },
@@ -798,7 +781,6 @@ def load_service(toml_path: Path) -> Service:
         krun=krun,
         storage=parse_storage(top.get("storage"), name),
         shared_storage=parse_shared_storage(top.get("shared-storage"), name),
-        assets=_parse_assets(top.get("assets"), name),
         startup=_parse_startup(top.get("startup"), name),
         unit=_parse_unit(top.get("unit"), name),
     )

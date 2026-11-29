@@ -29,7 +29,7 @@ class ArrSmokeUnitTests(unittest.TestCase):
             with self.subTest(service=name):
                 spec = self.fleet.services_by_name[name]
                 self.assertRegex(spec.container.image, r"@sha256:[0-9a-f]{64}$")
-                self.assertIsNotNone(spec.assets)
+                self.assertIsNotNone(spec.asset_root)
                 self.assertIsNotNone(spec.container.entrypoint)
 
     def test_runtime_modes_construct_distinct_podman_commands(self):
@@ -95,10 +95,10 @@ class ArrSmokeUnitTests(unittest.TestCase):
                         for index, value in enumerate(arguments[:-1])
                         if value == "--volume"
                     ]
-                    assert spec.assets is not None
+                    assert spec.asset_root is not None
                     self.assertTrue(
                         any(
-                            f":{spec.assets.path}:ro,Z" in value
+                            f":{spec.asset_root}:ro,Z" in value
                             for value in volume_values
                         )
                     )

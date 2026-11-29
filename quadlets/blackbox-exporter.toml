@@ -37,6 +37,3 @@ comment = "Image-controlled local probe configuration (read-only)"
 source = "/usr/share/nas/blackbox-exporter"
 target = "/config"
 options = "ro"
-
-[assets]
-path = "/usr/share/nas/blackbox-exporter"

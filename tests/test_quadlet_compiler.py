@@ -160,12 +160,12 @@ class FleetManifestTests(unittest.TestCase):
             for secret in consumer.secrets
         )
         expected_assets = [
-            [service.assets.path]
+            [service.asset_root]
             for service in sorted(
                 self.fleet.services,
-                key=lambda item: item.assets.path if item.assets else "",
+                key=lambda item: item.asset_root or "",
             )
-            if service.assets is not None
+            if service.asset_root is not None
         ]
         self.assertEqual(secret_rows, expected_secrets)
         self.assertEqual(asset_rows, expected_assets)
@@ -208,8 +208,8 @@ class FleetManifestTests(unittest.TestCase):
 
         script = (REPO / "overlay-root/usr/local/bin/nas-ensure-service-account.sh").read_text()
         for service in self.fleet.services:
-            if service.assets is not None:
-                self.assertNotIn(service.assets.path, script)
+            if service.asset_root is not None:
+                self.assertNotIn(service.asset_root, script)
         self.assertNotIn("semanage fcontext", script)
         self.assertNotIn("restorecon", script)
 

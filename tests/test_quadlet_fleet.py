@@ -221,16 +221,15 @@ managed-units = ["nas-backup-immich.service"]
                         'host = "127.0.0.1:8080"\n'
                         "port = 8080\n\n"
                         "[[container.secrets]]\n"
-                        'name = "disabled-token"'
+                        'name = "disabled-token"\n'
+                        "[[container.volumes]]\n"
+                        'source = "/usr/share/nas/disabled/config"\n'
+                        'target = "/config"'
                     ),
                     krun=(
                         "cpus = 1\nram-mib = 128\n"
                         'ipv4 = "10.253.99.2/30"\n'
                         'probe-endpoint = "http"'
-                    ),
-                    extra=(
-                        "\n[assets]\n"
-                        'path = "/usr/share/nas/disabled"'
                     ),
                 ),
             )

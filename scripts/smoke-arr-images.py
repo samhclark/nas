@@ -106,9 +106,9 @@ def container_name(service_name: str, mode: RuntimeMode) -> str:
 
 
 def _copy_asset(spec: Service, temporary: Path) -> tuple[Path, str]:
-    if spec.assets is None:
-        raise RuntimeError(f"{spec.info.name} has no declared image asset")
-    asset_path = Path(spec.assets.path)
+    if spec.asset_root is None:
+        raise RuntimeError(f"{spec.info.name} has no mounted image asset")
+    asset_path = Path(spec.asset_root)
     if not asset_path.is_absolute():
         raise RuntimeError(f"{spec.info.name} asset path is not absolute")
     try:
@@ -127,7 +127,7 @@ def _copy_asset(spec: Service, temporary: Path) -> tuple[Path, str]:
         shutil.copytree(source, destination, symlinks=True, dirs_exist_ok=True)
     else:
         shutil.copy2(source, destination, follow_symlinks=False)
-    return destination, spec.assets.path
+    return destination, spec.asset_root
 
 
 def _make_directory(path: Path, mode: str) -> None:

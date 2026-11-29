@@ -47,8 +47,5 @@ options = "ro"
 [[container.secrets]]
 name = "jellyfin-api-key"
 
-[assets]
-path = "/usr/share/nas/jellyfin-exporter"
-
 [startup]
 require-published-tcp-ports-free = true

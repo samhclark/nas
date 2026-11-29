@@ -592,16 +592,22 @@ shm-size-mib = 128'''
                     'target = "relative/path"'
                 )
             ),
-            "[assets].path": service_toml(
-                extra=(
-                    "[assets]\n"
-                    'path = "/usr/share/nas/somewhere-else"'
-                )
-            ),
         }
         for field, source in cases.items():
             with self.subTest(field=field):
                 self.assert_invalid_field(source, field)
+
+    def test_asset_root_uses_the_service_directory_boundary(self):
+        root = "/usr/share/nas/service"
+        for source, expected in (
+            (root, root), (f"{root}/adapter", root),
+            (f"{root}-other/file", None), ("/etc/config", None),
+        ):
+            with self.subTest(source=source):
+                service = self.load(service_toml(container=(
+                    f'[[container.volumes]]\nsource = "{source}"\ntarget = "/config"'
+                )))
+                self.assertEqual(service.asset_root, expected)
 
     def test_manifest_fields_reject_delimiters(self):
         self.assert_invalid(
@@ -609,15 +615,6 @@ shm-size-mib = 128'''
                 container=(
                     "[[container.secrets]]\n"
                     'name = "bad\\tname"'
-                )
-            ),
-            "control characters",
-        )
-        self.assert_invalid(
-            service_toml(
-                extra=(
-                    "[assets]\n"
-                    'path = "/usr/share/bad\\npath"'
                 )
             ),
             "control characters",

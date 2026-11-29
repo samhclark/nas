@@ -37,9 +37,6 @@ source = "/usr/share/nas/vmalert"
 target = "/etc/vmalert"
 options = "ro"
 
-[assets]
-path = "/usr/share/nas/vmalert"
-
 [unit]
 timeout-start-sec = 330
 

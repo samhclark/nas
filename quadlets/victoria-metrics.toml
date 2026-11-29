@@ -43,9 +43,6 @@ options = "ro"
 [[container.secrets]]
 name = "garage-metrics-token"
 
-[assets]
-path = "/usr/share/nas/victoria-metrics"
-
 [[storage]]
 name = "data"
 kind = "managed-zfs"

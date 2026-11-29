@@ -51,9 +51,6 @@ name = "http"
 port = 6767
 consumers = ["caddy"]
 
-[assets]
-path = "/usr/share/nas/bazarr"
-
 [[storage]]
 name = "config"
 kind = "managed-zfs"

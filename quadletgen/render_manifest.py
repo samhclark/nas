@@ -98,9 +98,9 @@ def assets_manifest(fleet: Fleet) -> str:
     lines.extend(
         sorted(
             {
-                service.assets.path
+                service.asset_root
                 for service in fleet.services
-                if service.assets is not None
+                if service.asset_root is not None
             }
         )
     )

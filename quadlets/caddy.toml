@@ -60,9 +60,6 @@ options = "ro"
 [[container.secrets]]
 name = "cf-api-token"
 
-[assets]
-path = "/usr/share/nas/caddy"
-
 [[storage]]
 name = "data"
 kind = "directory"
