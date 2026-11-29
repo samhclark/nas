@@ -184,7 +184,6 @@ class ContainerSpec:
     drop_capabilities: tuple[str, ...] = ()
     shm_size_mib: int | None = None
     dns: tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, ...] = ()
-    sysctls: tuple[str, ...] = ()
     environment: tuple[tuple[str, str], ...] = ()
     volumes: tuple[VolumeMount, ...] = ()
     secrets: tuple[SecretMount, ...] = ()
@@ -813,16 +812,6 @@ def _validate_container(service: Service) -> None:
             (ipaddress.IPv4Address, ipaddress.IPv6Address),
         ):
             _fail(f"{path}.dns[{index}]", "must be an IP address")
-
-    seen_sysctls = set()
-    for sysctl in container.sysctls:
-        match = re.fullmatch(r"([A-Za-z0-9_.-]+)=([^=]+)", sysctl)
-        if match is None:
-            _fail(f"{path}.sysctls", f"{sysctl!r} must use name=value format")
-        _validate_unit_atom(match.group(2), f"{path}.sysctls")
-        if sysctl in seen_sysctls:
-            _fail(f"{path}.sysctls", f"duplicate sysctl {sysctl!r}")
-        seen_sysctls.add(sysctl)
 
     environment_path = f"{service.source.name}: [container.environment]"
     seen_environment = set()

@@ -65,8 +65,6 @@ def container_unit(service: Service, fleet: Fleet) -> str:
     lines.append(f"AddHost=host.krun.internal:{service.tap_gateway.ip}")
     for server in container.dns:
         lines.append(f"DNS={server}")
-    for setting in container.sysctls:
-        lines.append(f"Sysctl={setting}")
     if container.container_user is not None:
         user = (
             f"{container.container_user}:{container.container_user}"
