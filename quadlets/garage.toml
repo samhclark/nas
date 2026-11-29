@@ -57,9 +57,6 @@ port = 3903
 host = "127.0.0.1:3903"
 consumers = ["caddy", "victoria-metrics", "blackbox-exporter"]
 
-[assets]
-path = "/usr/share/nas/garage"
-
 [[storage]]
 name = "meta"
 kind = "managed-zfs"

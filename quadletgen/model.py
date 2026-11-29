@@ -220,11 +220,6 @@ class KrunTap:
 
 
 @dataclass(frozen=True, slots=True)
-class AssetsSpec:
-    path: str
-
-
-@dataclass(frozen=True, slots=True)
 class StartupSpec:
     dependencies: tuple[Dependency, ...] = ()
     require_published_tcp_ports_free: bool = False
@@ -247,12 +242,21 @@ class Service:
     identity: ServiceIdentity = field(default_factory=ServiceIdentity)
     storage: tuple[StorageSpec, ...] = ()
     shared_storage: tuple[SharedStorageExport, ...] = ()
-    assets: AssetsSpec | None = None
     startup: StartupSpec = field(default_factory=StartupSpec)
     unit: UnitSpec = field(default_factory=UnitSpec)
 
     def __post_init__(self) -> None:
         _validate_service(self)
+
+    @property
+    def asset_root(self) -> str | None:
+        root = f"/usr/share/nas/{self.info.name}"
+        if any(
+            volume.source == root or volume.source.startswith(root + "/")
+            for volume in self.container.volumes
+        ):
+            return root
+        return None
 
     @property
     def active_tap(self) -> bool:
@@ -933,15 +937,6 @@ def _validate_krun(service: Service) -> None:
         _fail(f"{path}.host-access", "contains duplicates")
 
 
-def _validate_assets(service: Service) -> None:
-    if service.assets is not None:
-        path = f"{service.source.name}: [assets].path"
-        _validate_absolute_path(service.assets.path, path)
-        expected = f"/usr/share/nas/{service.info.name}"
-        if service.assets.path != expected:
-            _fail(path, f"must be exactly {expected}")
-
-
 def _validate_startup(service: Service) -> None:
     startup = service.startup
     path = f"{service.source.name}: [startup]"
@@ -1024,8 +1019,6 @@ def _validate_service(service: Service) -> None:
             "service.shared-storage",
             "must contain only supported shared-storage exports",
         )
-    if service.assets is not None and not isinstance(service.assets, AssetsSpec):
-        _fail("service.assets", "must be AssetsSpec")
     if not isinstance(service.krun, KrunTap):
         _fail("service.krun", "must be KrunTap")
     _validate_service_info(service)
@@ -1060,7 +1053,6 @@ def _validate_service(service: Service) -> None:
         _fail("service.identity", "must be ServiceIdentity")
     _validate_identity(service)
     _validate_krun(service)
-    _validate_assets(service)
     _validate_startup(service)
     _validate_unit(service)
 

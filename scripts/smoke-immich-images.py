@@ -96,12 +96,12 @@ def container_arguments(
 def materialize_asset(spec: Service, temporary: Path) -> tuple[Path, str]:
     """Copy an image-controlled asset into disposable storage for a bind mount."""
 
-    if spec.assets is None:
+    if spec.asset_root is None:
         raise RuntimeError(
-            f"{spec.info.name} smoke requires a declared image asset"
+            f"{spec.info.name} smoke requires a mounted image asset"
         )
 
-    asset_path = Path(spec.assets.path)
+    asset_path = Path(spec.asset_root)
     if not asset_path.is_absolute():
         raise RuntimeError(f"image asset path is not absolute: {asset_path}")
     source = (OVERLAY_ROOT / asset_path.relative_to("/")).resolve(strict=True)
@@ -115,7 +115,7 @@ def materialize_asset(spec: Service, temporary: Path) -> tuple[Path, str]:
         shutil.copytree(source, destination, symlinks=True)
     else:
         shutil.copy2(source, destination, follow_symlinks=False)
-    return destination, spec.assets.path
+    return destination, spec.asset_root
 
 
 def postgres_data_container_path(spec: Service) -> str:

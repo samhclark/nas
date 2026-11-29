@@ -48,9 +48,6 @@ probe-timeout-sec = 120
 [[container.secrets]]
 name = "immich-db-password"
 
-[assets]
-path = "/usr/share/nas/immich-database"
-
 [[container.endpoints]]
 name = "postgres"
 port = 5432

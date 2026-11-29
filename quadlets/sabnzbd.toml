@@ -57,9 +57,6 @@ name = "http"
 port = 8080
 consumers = ["caddy", "radarr", "sonarr", "prowlarr"]
 
-[assets]
-path = "/usr/share/nas/sabnzbd"
-
 [[storage]]
 name = "config"
 kind = "managed-zfs"

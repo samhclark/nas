@@ -60,9 +60,6 @@ source = "/usr/share/nas/grafana/dashboards"
 target = "/etc/grafana/dashboards"
 options = "ro"
 
-[assets]
-path = "/usr/share/nas/grafana"
-
 [[storage]]
 name = "state"
 kind = "directory"

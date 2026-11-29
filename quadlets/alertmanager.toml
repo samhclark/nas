@@ -47,9 +47,6 @@ name = "pushover-user-key"
 [[container.secrets]]
 name = "pushover-api-token"
 
-[assets]
-path = "/usr/share/nas/alertmanager"
-
 [[storage]]
 name = "state"
 kind = "directory"

@@ -251,9 +251,10 @@ network policy and its static host consumers are intentionally always present.
 
 ### 4. Classify storage and assets
 
-Use `[assets]` for an image-controlled tree under
-`/usr/share/nas/<service>`. The generated asset manifest drives
-Containerfile SELinux labeling.
+Mount image-controlled assets from `/usr/share/nas/<service>` or a path
+within that tree using `[[container.volumes]]`. The compiler includes that
+service root in the asset manifest for Containerfile SELinux labeling. Other
+raw volume sources do not grant an asset label.
 
 Use `[[storage]]` for mutable application state. A small directory example is:
 
