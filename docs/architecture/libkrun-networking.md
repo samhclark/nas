@@ -98,13 +98,9 @@ query Comcast resolvers directly, and Mullvad's private DNS address is not
 used. The generated selected-service policy also prevents DNS from leaving by
 any interface other than Tailscale.
 
-The media management UIs are not published by the individual Quadlets. Caddy
-is the only ingress path, using `sonarr.i.samhclark.com`,
-`radarr.i.samhclark.com`, `prowlarr.i.samhclark.com`, and
-`sabnzbd.i.samhclark.com`. The reusable Caddy private-ingress handler permits
-LAN private ranges and Tailscale's `100.64.0.0/10`, and returns `403` for
-other clients. This is an application-layer guard in addition to the host
-publication topology; it is not a WAN exposure contract.
+Caddy serves the management UIs through its private-ingress handler. It permits
+LAN private ranges and the Tailscale `100.64.0.0/10` range, and returns `403`
+for other clients. The individual Quadlets leave their ports unpublished.
 
 ## Fail-closed lifecycle
 
