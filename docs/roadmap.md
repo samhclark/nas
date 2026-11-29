@@ -55,25 +55,10 @@ called out. A task is not active merely because it is listed here.
 
 ## Tier 0: protect irreplaceable data
 
-- [x] **R1 — Rehearse an isolated Immich restore.** Completed 2026-08-29 with
-  an accepted 24-hour database RPO. A retained Immich dump restored
-  transactionally into fresh PostgreSQL storage and ran with a writable clone
-  of the later authoritative-library point. All 11,810 authoritative source
-  records resolved to files; authentication, representative photos, an
-  original download, dates, and albums were verified. Disposable resources
-  were removed and production health rechecked. The reviewed procedure,
-  versions, evidence, generated-data classification, and SELinux details are
-  in [`operations/immich-restore.md`](operations/immich-restore.md).
-- [x] **R2 — Back up Immich to encrypted restic storage and Backblaze B2.**
-  Completed with the 2026-11-21 direct-B2 laptop rehearsal. A daily runner
-  pairs a validated SQL dump with a later nonrecursive library snapshot and
-  mirrors an encrypted local restic repository to a prefix-scoped B2 bucket.
-  Retention, integrity checks, capacity and success alerts, and a 5 MiB/s upload
-  limit are in place. The rehearsal verified database import, authoritative
-  files and representative browser access, cleaned up disposable resources,
-  and rechecked production health. HEIC rendering was not verified. See
-  [`proposals/application-backups.md`](proposals/application-backups.md) and
-  [`operations/immich-restore.md`](operations/immich-restore.md).
+- [x] **R1 — Rehearse an isolated Immich restore.** Completed 2026-08-29.
+  See the [restore runbook](operations/immich-restore.md).
+- [x] **R2 — Back up Immich to encrypted restic storage and B2.** Verified by
+  the [direct-B2 laptop restore on 2026-11-21](operations/immich-restore.md#laptop-rehearsal-on-2026-11-21).
 - [ ] **R3 — Protect the recovery inputs themselves.** Document and test access
   to the SOPS age key, LUKS recovery material, the Immich B2 recovery
   credential, the restic repository password, the bucket name and endpoint,

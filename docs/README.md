@@ -15,6 +15,8 @@ here rather than reading rollout plans or evidence logs.
   development gates, publishing policy, and deliberately deferred tests
 - [`architecture/storage.md`](architecture/storage.md) — typed service storage,
   generated host preparation, and non-destructive repair policy
+- [Immich backups](architecture/immich-backups.md) — recovery points, isolation,
+  B2 replication, retention and monitoring
 
 ## Development and operations
 
@@ -41,12 +43,6 @@ here rather than reading rollout plans or evidence logs.
 - [`investigations/sabnzbd-network-stall.md`](investigations/sabnzbd-network-stall.md)
   — deferred receive-stall investigation, incident evidence, and unconfirmed
   libkrun notification hypothesis
-
-## Proposals
-
-- [`proposals/application-backups.md`](proposals/application-backups.md) —
-  accepted Immich-specific restic/B2 boundary, isolation model, retention,
-  provisioning, monitoring, and completion gate
 
 Completed migration plans and rollout evidence are retained only for
 provenance. They are not current instructions and live under
