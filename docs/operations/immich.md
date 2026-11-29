@@ -2,7 +2,7 @@
 
 ## Deployment contract
 
-Immich v3.1.0 runs as four rootless libkrun guests:
+Immich runs as four rootless libkrun guests:
 
 | Component | UID | TAP address | Resources | Persistent state |
 | --- | ---: | --- | --- | --- |
@@ -54,19 +54,10 @@ SOPS and delivered as separate per-service runtime files.
 - Machine-learning state remains persistent for smooth restarts but is not an
   authoritative recovery input.
 
-The host-side backup design protects only the authoritative library dataset,
-including its database-backup directory. The separate `thumbs` and
-`encoded-video` child datasets are naturally excluded by the nonrecursive ZFS
-snapshot, and the live PostgreSQL dataset, Valkey, machine-learning caches, and
-bulk media are not backup inputs. See
-[`../proposals/application-backups.md`](../proposals/application-backups.md).
-The accepted recovery objective, reviewed local and B2 restore sequence, and
-isolated-rehearsal evidence are recorded in
-[`immich-restore.md`](immich-restore.md).
-
-The backup and direct-B2 restore were validated in the 2026-11-21 laptop
-rehearsal. The separately escrowed read-only B2 credential still needs an
-end-to-end test; see the recovery runbook for evidence and remaining limits.
+The [backup architecture](../architecture/immich-backups.md) describes the
+daily recovery point, guest isolation, retention and B2 mirror. Use the
+[restore runbook](immich-restore.md) for recovery steps and the dated
+laptop rehearsal results.
 
 The backup storage-preparation unit also verifies that `/sys/fs/bpf` is mounted
 as bpffs and recreates `/sys/fs/bpf/crun` before the backup or weekly maintenance

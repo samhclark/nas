@@ -55,7 +55,7 @@ root-managed backup runner. The no-network restic guest receives only the
 password file. The outbound rclone guest receives only the B2 connection
 values and the encrypted repository, while the weekly direct remote restic
 check receives both credential sets. See
-[`../proposals/application-backups.md`](../proposals/application-backups.md)
+[Immich backups](immich-backups.md)
 for the backup-specific isolation and recovery contract.
 
 ## Mullvad WireGuard key
