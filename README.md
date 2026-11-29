@@ -89,12 +89,10 @@ Compatibility is registry-based. A ZFS/kernel pair is accepted when the image
 `ghcr.io/samhclark/fedora-zfs-kmods:zfs-X.X.X_kernel-Y.Y.Y` exists; otherwise
 the build stops before image assembly. There is no hand-maintained matrix.
 
-At runtime, the image provides ZFS, Tailscale, encrypted storage support, and
-eighteen rootless Quadlet services under libkrun: ingress, observability,
-Garage, Jellyfin, Immich's four components, and Sonarr, Radarr, Prowlarr, and
-SABnzbd. The latter four media-automation services are deployed and validated
-in production. See [`docs/README.md`](docs/README.md) for the authoritative
-architecture and operations map.
+At runtime the image provides ZFS, Tailscale and encrypted storage. Each
+container service has a dedicated rootless account and libkrun guest. The
+[fleet declarations](quadlets/) list the services, and the
+[documentation map](docs/README.md) links their operating guides.
 
 Important boundaries:
 

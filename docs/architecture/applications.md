@@ -105,6 +105,7 @@ characterizes the identity that the actual libkrun runtime supplies. The
 adapter is deliberately scoped to this demonstrated image/runtime boundary;
 it is not a general replacement for a compatible upstream entrypoint.
 
-The next useful proving case is the *arr stack, especially shared storage and a
-VPN-constrained network path. Concrete needs from that suite should drive any
-further schema growth.
+Media automation uses a different combination of the same declarations. Its
+services select Mullvad egress individually and mount the shared media subpaths
+they need. The [media automation runbook](../operations/media-automation.md)
+documents the deployed layout and the checks for downloads and imports.

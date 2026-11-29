@@ -6,9 +6,7 @@ where production evidence justifies it.
 
 ## Current platform
 
-- Eighteen image-defined services run as dedicated rootless users under libkrun,
-  including the production-validated Sonarr, Radarr, Prowlarr, and SABnzbd
-  media-automation services.
+- Each container service runs as a dedicated rootless user under libkrun.
 - Each microVM has a generated root-managed routed TAP, `/30`, DHCP lease,
   nftables policy, and fail-closed readiness lifecycle.
 - `quadlets/*.toml` is the service source of truth. The typed Python compiler
@@ -75,13 +73,12 @@ called out. A task is not active merely because it is listed here.
   scrapes fresh, is host/ZFS capacity healthy, are snapshot timers succeeding,
   and is log ingestion current? Use blackbox results for Garage and other
   user-facing availability; do not substitute Garage's slow admin scrape.
-  Prefer an application-level row over eighteen equally prominent component
-  rows, with links to service dashboards and logs. Completion includes a
+  Prefer an application-level row with drill-down to individual components, with links to service dashboards and logs. Completion includes a
   missing/stale-data state, not only a green state.
 - [ ] **R5 — Complete the staged journald rollout.** Production-validate the
   already-configured groups in order: observability/edge, Immich, Jellyfin,
   then media automation. Each group retains read-only, VictoriaLogs-outage,
-  Vector-restart, and clean-reboot gates before the next is enabled. Archive
+  Vector-restart, and clean-reboot gates as its validation proceeds. Archive
   closeout evidence and simplify the active status afterward. The exact
   sequence remains in [`operations/logging.md`](operations/logging.md).
 - [ ] **R6 — Run the first real boot-image VM smoke.** The safe QCOW2/QEMU
@@ -131,8 +128,8 @@ called out. A task is not active merely because it is listed here.
   Alertmanager. Add focused views for ingress/logging/metrics, Immich, and the
   media-automation stack before considering one dashboard per microservice.
   Caddy, Grafana, VictoriaMetrics, VictoriaLogs, and blackbox-exporter can share
-  an observability-platform view; Immich's four components and the four media
-  services should be application views. Add a separate service dashboard only
+  an observability-platform view. Group Immich and media automation by
+  application. Add a separate service dashboard only
   when it has useful service-specific metrics or log queries. Every dashboard
   should expose health, resource pressure, errors, and a link to relevant
   logs, while avoiding secrets and high-cardinality personal labels.
