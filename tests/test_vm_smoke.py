@@ -74,6 +74,32 @@ class VmSmokeSafetyTests(unittest.TestCase):
         self.assertNotIn("After=multi-user.target", IGNITION)
         self.assertNotIn("Wants=multi-user.target", IGNITION)
 
+    def test_tap_checks_use_real_manifest_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fleet = root / "fleet"
+            fleet.mkdir()
+            (fleet / "active-taps.tsv").write_text(
+                "# tap\tuser-unit\taccount-unit\n"
+                "krun-51110\tuser@51110.service\tensure-account.service\n"
+            )
+            (fleet / "host-vm-taps.tsv").write_text(
+                "# name\ttap\tguest\tmanaged-units\n"
+                "immich-backup\tkrun-backup\t10.253.19.2/30\tnas-backup.service\n"
+            )
+            network = root / "net"
+            (network / "krun-51110").mkdir(parents=True)
+            (network / "krun-backup").mkdir()
+            start = IGNITION.index("          deadline=$((SECONDS + 30))")
+            end = IGNITION.index("          nft list table", start)
+            script = textwrap.dedent(IGNITION[start:end])
+            script = script.replace("/usr/share/nas/fleet", str(fleet))
+            script = script.replace("/sys/class/net", str(network))
+            result = subprocess.run(
+                ["bash", "-euc", script], capture_output=True, text=True, timeout=2
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_ignition_has_no_storage_fixture_or_production_authority(self):
         for forbidden in (
             "zpool ",
@@ -110,6 +136,14 @@ class VmSmokeRunnerBehaviorTests(unittest.TestCase):
         (self.root / "tests").mkdir()
         (self.root / "scripts/run-vm-smoke.sh").symlink_to(RUNNER_PATH)
         (self.root / "tests/vm-smoke.bu").write_text(IGNITION)
+        (self.root / "scripts/prepare-vm-smoke.sh").symlink_to(
+            REPO / "scripts/prepare-vm-smoke.sh"
+        )
+        fleet = self.root / "overlay-root/usr/share/nas/fleet"
+        fleet.mkdir(parents=True)
+        (fleet / "storage-units.list").write_text(
+            "# generated fixture\nnas-prepare-example-storage.service\n"
+        )
 
         self.qcow = self.root / "fresh.qcow2"
         self.qcow.write_bytes(b"standalone qcow fixture")
@@ -263,8 +297,22 @@ class VmSmokeRunnerBehaviorTests(unittest.TestCase):
         ):
             self.assertIn(required, container_arguments)
         self.assertNotIn("--volume", container_arguments)
-        self.assertEqual(self.ignition_input.read_text(), IGNITION)
+        prepared = self.ignition_input.read_text()
+        self.assertTrue(prepared.startswith(IGNITION))
+        self.assertIn("name: nas-prepare-example-storage.service\n      mask: true", prepared)
+        for unit in ("nas-prepare-immich-backup-storage.service", "nas-backup-immich.service",
+                     "nas-maintain-immich-backup.service", "nas-backup-immich.timer",
+                     "nas-maintain-immich-backup.timer"):
+            self.assertIn(f"name: {unit}\n      mask: true", prepared)
         self.assertNotEqual(IGNITION, (REPO / "butane.yaml").read_text())
+
+    def test_preparation_failure_stops_runner_before_qemu(self):
+        manifest = self.root / "overlay-root/usr/share/nas/fleet/storage-units.list"
+        manifest.write_text("invalid unit.service\n")
+        result = self.run_runner()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid fleet storage unit", result.stderr)
+        self.assertFalse(self.qemu_log.exists())
 
     def test_backing_and_external_data_files_are_rejected_before_qemu(self):
         unsafe_records = (

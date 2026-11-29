@@ -70,12 +70,12 @@ storage:
           deadline=$((SECONDS + 30))
           while true; do
               missing=()
-              while IFS=$'\t' read -r name tap _; do
-                  [[ -z "${name}" || "${name}" == \#* ]] && continue
-                  [[ -e "/sys/class/net/${tap}" ]] || missing+=("${tap}")
-              done < /usr/share/nas/fleet/active-taps.tsv
               while IFS=$'\t' read -r tap _; do
                   [[ -z "${tap}" || "${tap}" == \#* ]] && continue
+                  [[ -e "/sys/class/net/${tap}" ]] || missing+=("${tap}")
+              done < /usr/share/nas/fleet/active-taps.tsv
+              while IFS=$'\t' read -r name tap _; do
+                  [[ -z "${name}" || "${name}" == \#* ]] && continue
                   [[ -e "/sys/class/net/${tap}" ]] || missing+=("${tap}")
               done < /usr/share/nas/fleet/host-vm-taps.tsv
               ((${#missing[@]} == 0)) && break
@@ -120,31 +120,15 @@ systemd:
       mask: true
     - name: disk-health-metrics.timer
       mask: true
-    - name: nas-prepare-alertmanager-storage.service
+    - name: nas-prepare-immich-backup-storage.service
       mask: true
-    - name: nas-prepare-bazarr-storage.service
+    - name: nas-backup-immich.service
       mask: true
-    - name: nas-prepare-caddy-storage.service
+    - name: nas-maintain-immich-backup.service
       mask: true
-    - name: nas-prepare-garage-storage.service
+    - name: nas-backup-immich.timer
       mask: true
-    - name: nas-prepare-grafana-storage.service
-      mask: true
-    - name: nas-prepare-jellyfin-storage.service
-      mask: true
-    - name: nas-prepare-media-storage.service
-      mask: true
-    - name: nas-prepare-prowlarr-storage.service
-      mask: true
-    - name: nas-prepare-radarr-storage.service
-      mask: true
-    - name: nas-prepare-sabnzbd-storage.service
-      mask: true
-    - name: nas-prepare-sonarr-storage.service
-      mask: true
-    - name: nas-prepare-victoria-metrics-storage.service
-      mask: true
-    - name: nas-prepare-victoria-logs-storage.service
+    - name: nas-maintain-immich-backup.timer
       mask: true
     - name: zfs-scrub-monthly@tank.timer
       mask: true
