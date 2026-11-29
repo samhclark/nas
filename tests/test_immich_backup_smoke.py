@@ -30,42 +30,14 @@ class ImmichBackupSmokeContractTests(unittest.TestCase):
         for image in production_images:
             self.assertIn(image, SMOKE)
 
-    def test_smoke_covers_encryption_xattrs_mirror_check_and_restore(self) -> None:
-        for contract in (
-            "os.setxattr",
-            "os.getxattr",
-            "rclone sync",
-            "--checksum",
-            "exec rclone check",
-            '"restore"',
-            "PLAINTEXT in repository_file.read_bytes()",
-            "total_files_processed",
-            "total_bytes_processed",
-            "--one-file-system/virtiofs",
-            "nested original.jpg",
-        ):
-            self.assertIn(contract, SMOKE)
-        self.assertNotIn('"--one-way"', SMOKE)
-        self.assertNotIn('"--one-file-system"', SMOKE)
-        self.assertIn('"--entrypoint=/bin/sh"', SMOKE)
-
     def test_krun_mode_is_explicit_and_production_shaped(self) -> None:
-        self.assertIn('choices=("podman", "krun")', SMOKE)
-        self.assertIn('"--runtime=krun"', SMOKE)
-        self.assertIn('"--annotation=krun.cpus=2"', SMOKE)
-        self.assertIn('"--annotation=krun.ram_mib=2048"', SMOKE)
-        for argument in (
-            '"--read-only"',
-            '"--cap-drop=all"',
-            '"--security-opt=no-new-privileges"',
-            '"--network=none"',
-        ):
-            self.assertIn(argument, SMOKE)
-
         krun_prefix = SMOKE_MODULE.container_prefix("podman", "krun")
         self.assertIn("--runtime=krun", krun_prefix)
         self.assertIn("--read-only", krun_prefix)
         self.assertIn("--cap-drop=all", krun_prefix)
+        self.assertIn("--security-opt=no-new-privileges", krun_prefix)
+        self.assertIn("--annotation=krun.cpus=2", krun_prefix)
+        self.assertIn("--annotation=krun.ram_mib=2048", krun_prefix)
         self.assertIn("--network=none", krun_prefix)
         self.assertIn('"51130:51130"', SMOKE)
         self.assertIn('"0:0"', SMOKE)

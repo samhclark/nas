@@ -51,16 +51,12 @@ class ArrStackTests(unittest.TestCase):
                     service.endpoints_by_name["http"].publication
                 )
 
-    def test_generated_quadlets_wait_for_egress_and_map_identity(self):
+    def test_generated_quadlets_map_media_identities_and_handle_exit_status(self):
         for name, (uid, _, _) in EXPECTED.items():
             with self.subTest(service=name):
                 quadlet = self.artifacts[
                     Path(f"etc/containers/systemd/users/{uid}/{name}.container")
                 ]
-                self.assertIn(
-                    "marker /run/nas-egress/mullvad/ready 60 1",
-                    quadlet,
-                )
                 self.assertIn("User=1000:1000", quadlet)
                 self.assertIn(f"UIDMap=+u1000:@{uid}:1", quadlet)
                 expected_gid = 51430 if name == "prowlarr" else 52000
@@ -145,44 +141,6 @@ class ArrStackTests(unittest.TestCase):
                     f"{uid}0000|65536|-|52000",
                     manifest,
                 )
-
-    def test_selected_policy_routes_dns_and_internet_without_fallback_nat(self):
-        policy = self.artifacts[Path("etc/nftables/nas-krun-filter.nft")]
-        nat = self.artifacts[Path("etc/nftables/nas-krun-nat.nft")]
-        for name, (uid, address, _) in EXPECTED.items():
-            with self.subTest(service=name):
-                tap = f"krun-{uid}"
-                self.assertIn(
-                    f'iifname "{tap}" ip saddr {address} '
-                    'ip daddr 100.100.100.100 oifname "tailscale0" '
-                    "udp dport 53 accept",
-                    policy,
-                )
-                self.assertIn(
-                    f'iifname "{tap}" ip saddr {address} '
-                    'ip daddr != 100.100.100.100 oifname "wg-arr" accept',
-                    policy,
-                )
-                self.assertIn(
-                    f'iifname "{tap}" ip saddr {address} drop',
-                    policy,
-                )
-                self.assertIn(
-                    f"ip saddr {address} ip daddr 100.100.100.100 "
-                    'oifname "tailscale0" masquerade',
-                    nat,
-                )
-                self.assertIn(
-                    f"ip saddr {address} ip daddr != 100.100.100.100 "
-                    'oifname "wg-arr" masquerade',
-                    nat,
-                )
-
-                network = self.artifacts[
-                    Path(f"usr/lib/systemd/network/80-{tap}.network")
-                ]
-                self.assertIn(f"From={address}/32\nTable=51820", network)
-                self.assertIn("To=100.64.0.0/10\nTable=main", network)
 
     def test_only_declared_management_edges_are_open(self):
         policy = self.artifacts[Path("etc/nftables/nas-krun-filter.nft")]

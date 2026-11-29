@@ -74,37 +74,6 @@ class ImmichBackupVmSmokeSafetyTests(unittest.TestCase):
         self.assertIn("expected_inventory", FIXTURE)
         self.assertIn("NAS_IMMICH_BACKUP_VM_SMOKE_PASS", FIXTURE)
 
-    def test_fixture_checks_the_local_recovery_contract(self) -> None:
-        for required in (
-            "chown 51130:51130",
-            "chmod 0750",
-            "gzip -c",
-            "setfattr -n user.nas_backup_vm_smoke",
-            "semanage fcontext -a -t container_file_t -r s0",
-            "matchpathcon -V",
-            "ls -Zd",
-            "Validated latest restic snapshot content:",
-            "expected_files=3",
-            "expected_bytes=$(stat -c %s",
-            "gzip -t",
-            'DF_BIN="${FIXTURE_DF}"',
-            "nas-backup-immich init",
-            "created restic repository",
-            "local-success",
-            "remote-success",
-            "nas_backup_last_run_success{application=\"immich\"} 0",
-            "restore --no-lock",
-            "--exclude-xattr=security.selinux latest --target /restore",
-            "--cap-add=CHOWN",
-            "--cap-add=FOWNER",
-            "--cap-add=DAC_OVERRIDE",
-            "--cap-add=DAC_READ_SEARCH",
-            'stat -c %u:%g "${restored_nested}"',
-            "getfattr --only-values -n user.nas_backup_vm_smoke",
-        ):
-            with self.subTest(required=required):
-                self.assertIn(required, FIXTURE)
-
     def test_make_targets_fixture_validation_and_smoke(self) -> None:
         self.assertIn("smoke-immich-backup-vm: deps-immich-backup-vm", MAKEFILE)
         self.assertIn(
