@@ -14,8 +14,11 @@ import tempfile
 from pathlib import Path
 
 
-RESTIC_IMAGE = "docker.io/restic/restic:0.19.1@sha256:08916bcda4a4435f9d9828ebb4e91bb7ada3d2c8a53699788930e0ae1bd4fa67"
-RCLONE_IMAGE = "docker.io/rclone/rclone:1.74.0@sha256:d2e0e88359d0b2e67cfcd2c43d5405185eb8adfc207079df27c42da82c5207bc"
+IMAGE_PINS = Path(__file__).resolve().parents[1] / "overlay-root/usr/share/nas/immich-backup-images.json"
+with IMAGE_PINS.open() as pin_file:
+    pins = json.load(pin_file)
+RESTIC_IMAGE = pins["restic"]
+RCLONE_IMAGE = pins["rclone"]
 PLAINTEXT = b"nas-immich-backup-smoke-unique-plaintext-20260830"
 XATTR_NAME = "user.nas_backup_smoke"
 XATTR_VALUE = b"preserved"

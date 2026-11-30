@@ -1,0 +1,5 @@
+{
+  "restic": "docker.io/restic/restic:0.19.1@sha256:08916bcda4a4435f9d9828ebb4e91bb7ada3d2c8a53699788930e0ae1bd4fa67",
+  "restic_config": "sha256:a626e3712f1361f9eeac31b2f62c887f9ff8c38d293611ad7286edca1d99e082",
+  "rclone": "docker.io/rclone/rclone:1.74.0@sha256:d2e0e88359d0b2e67cfcd2c43d5405185eb8adfc207079df27c42da82c5207bc"
+}

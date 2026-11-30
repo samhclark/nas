@@ -3,8 +3,14 @@
 set -Eeuo pipefail
 readonly WORK=/run/nas-immich-backup-vm-smoke
 readonly SECRETS=${WORK}/secrets
-readonly RESTIC_IMAGE='docker.io/restic/restic:0.19.1@sha256:08916bcda4a4435f9d9828ebb4e91bb7ada3d2c8a53699788930e0ae1bd4fa67'
-readonly RESTIC_CONFIG='sha256:a626e3712f1361f9eeac31b2f62c887f9ff8c38d293611ad7286edca1d99e082'
+readonly IMAGE_PINS=/usr/share/nas/immich-backup-images.json
+RESTIC_IMAGE="$(jq -er '.restic' "${IMAGE_PINS}")"
+readonly RESTIC_IMAGE
+RESTIC_CONFIG="$(jq -er '.restic_config' "${IMAGE_PINS}")"
+readonly RESTIC_CONFIG
+readonly RESTIC_TAGGED="${RESTIC_IMAGE%@*}"
+readonly RESTIC_REPOSITORY="${RESTIC_TAGGED%:*}"
+readonly RESTIC_TAG="${RESTIC_TAGGED##*:}"
 readonly SOURCE=/var/lib/immich/library
 readonly REPOSITORY=/var/lib/nas-backups/immich/restic
 readonly PASSWORD=${SECRETS}/immich-backup-restic-password
@@ -32,6 +38,7 @@ trap fail ERR
 trap terminate TERM
 
 printf 'NAS_IMMICH_BACKUP_VM_SMOKE_BEGIN\n'
+cmp -- "${IMAGE_PINS}" "${SEED}/image-pins.json"
 [[ "$(getenforce)" == Permissive ]]
 install -d -m 0700 "${WORK}"
 export CONTAINERS_STORAGE_CONF="${SEED}/storage.conf"
@@ -108,7 +115,7 @@ chmod 0555 "${FIXTURE_DF}"
 set +e
 skopeo copy --preserve-digests \
     "oci-archive:$(find "${SEED}" -name restic.oci.tar -print -quit)" \
-    containers-storage:docker.io/restic/restic:0.19.1
+    "containers-storage:${RESTIC_TAGGED}"
 image_import_status=$?
 image_inventory="$(podman images --digests --no-trunc \
     --format '{{.Repository}}|{{.Tag}}|{{.Digest}}|{{.ID}}')"
@@ -117,7 +124,7 @@ set -e
 printf 'Pinned image inventory (status=%s):\n%s\n' \
     "${image_inventory_status}" "${image_inventory}"
 printf '%s\n' "${image_inventory}" > "${WORK}/image-inventory.txt"
-expected_inventory="docker.io/restic/restic|0.19.1|${RESTIC_IMAGE##*@}|${RESTIC_CONFIG}"
+expected_inventory="${RESTIC_REPOSITORY}|${RESTIC_TAG}|${RESTIC_IMAGE##*@}|${RESTIC_CONFIG}"
 grep -Fxq -- "${expected_inventory}" "${WORK}/image-inventory.txt"
 if [[ "${image_import_status}" -ne 0 ]]; then
     printf 'Image importer returned %s after installing the verified pinned image.\n' \

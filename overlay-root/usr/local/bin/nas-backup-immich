@@ -11,8 +11,11 @@ readonly STATE_DIR="${BACKUP_ROOT}/state"
 readonly SECRET_DIR="${NAS_BACKUP_SECRET_DIR:-/run/nas-secrets/immich-backup}"
 readonly METRICS_FILE="${NAS_BACKUP_METRICS_FILE:-/var/lib/prometheus/node-exporter/nas_backup_immich.prom}"
 readonly LOCK_FILE="${NAS_BACKUP_LOCK_FILE:-/run/lock/nas-backup-immich.lock}"
-readonly RESTIC_IMAGE="docker.io/restic/restic:0.19.1@sha256:08916bcda4a4435f9d9828ebb4e91bb7ada3d2c8a53699788930e0ae1bd4fa67"
-readonly RCLONE_IMAGE="docker.io/rclone/rclone:1.74.0@sha256:d2e0e88359d0b2e67cfcd2c43d5405185eb8adfc207079df27c42da82c5207bc"
+readonly IMAGE_PINS="${NAS_BACKUP_IMAGE_PINS:-/usr/share/nas/immich-backup-images.json}"
+RESTIC_IMAGE="$(/usr/bin/jq -er '.restic | select(test("^docker\\.io/restic/restic:[0-9]+\\.[0-9]+\\.[0-9]+@sha256:[0-9a-f]{64}$"))' "${IMAGE_PINS}")"
+readonly RESTIC_IMAGE
+RCLONE_IMAGE="$(/usr/bin/jq -er '.rclone | select(test("^docker\\.io/rclone/rclone:[0-9]+\\.[0-9]+\\.[0-9]+@sha256:[0-9a-f]{64}$"))' "${IMAGE_PINS}")"
+readonly RCLONE_IMAGE
 readonly SNAPSHOT_PREFIX="nas-backup-immich-"
 readonly MINIMUM_FREE_BYTES=$((100 * 1024 * 1024 * 1024))
 
