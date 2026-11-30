@@ -126,10 +126,8 @@ class MullvadEgress:
     peer_public_key: str
     endpoint_address: ipaddress.IPv4Address
     endpoint_port: int
-    allowed_ips: tuple[ipaddress.IPv4Network, ...]
     secret_name: str
     route_table: int
-    firewall_mark: int
 
     def __post_init__(self) -> None:
         _validate_mullvad_egress(self)
@@ -453,16 +451,6 @@ def _validate_mullvad_egress(
     if not isinstance(egress.endpoint_address, ipaddress.IPv4Address):
         _fail(f"{path}.endpoint", "must use an IPv4 address")
     _validate_port(egress.endpoint_port, f"{path}.endpoint")
-    if (
-        not isinstance(egress.allowed_ips, tuple)
-        or len(egress.allowed_ips) != 1
-        or not isinstance(egress.allowed_ips[0], ipaddress.IPv4Network)
-        or egress.allowed_ips[0] != ipaddress.IPv4Network("0.0.0.0/0")
-    ):
-        _fail(
-            f"{path}.allowed-ips",
-            "must contain exactly the IPv4 default route 0.0.0.0/0",
-        )
     _validate_string(egress.secret_name, f"{path}.secret")
     if not SECRET_NAME_RE.fullmatch(egress.secret_name):
         _fail(f"{path}.secret", f"must match {SECRET_NAME_RE.pattern}")
@@ -475,17 +463,6 @@ def _validate_mullvad_egress(
         minimum=256,
         maximum=MAX_LINUX_ID,
     )
-    _validate_integer(
-        egress.firewall_mark,
-        f"{path}.firewall-mark",
-        minimum=1,
-        maximum=MAX_LINUX_ID,
-    )
-    if egress.firewall_mark != egress.route_table:
-        _fail(
-            f"{path}.firewall-mark",
-            "must equal route-table so the WireGuard policy identity is unique",
-        )
 
 
 def _validate_port(value: int, path: str) -> None:

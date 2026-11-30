@@ -88,7 +88,6 @@ def networkd_network(tap: NetworkTap, fleet: Fleet) -> str:
 
 def wireguard_netdev(egress: MullvadEgress) -> str:
     """Render the host WireGuard device for the fixed fleet egress."""
-    allowed_ips = ", ".join(str(network) for network in egress.allowed_ips)
     return f"""{fleet_header("_fleet.toml")}
 [NetDev]
 Name={egress.interface}
@@ -96,13 +95,13 @@ Kind=wireguard
 
 [WireGuard]
 PrivateKey=@network.wireguard.private.70-{egress.interface}
-FirewallMark={egress.firewall_mark}
+FirewallMark={egress.route_table}
 RouteTable={egress.route_table}
 
 [WireGuardPeer]
 PublicKey={egress.peer_public_key}
 Endpoint={egress.endpoint_address}:{egress.endpoint_port}
-AllowedIPs={allowed_ips}
+AllowedIPs=0.0.0.0/0
 """
 
 

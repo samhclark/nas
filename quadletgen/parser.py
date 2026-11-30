@@ -646,10 +646,8 @@ def _parse_mullvad_egress(raw: object, name: str) -> MullvadEgress | None:
             "address",
             "peer-public-key",
             "endpoint",
-            "allowed-ips",
             "secret",
             "route-table",
-            "firewall-mark",
         },
     )
     address_text = _string(
@@ -666,20 +664,6 @@ def _parse_mullvad_egress(raw: object, name: str) -> MullvadEgress | None:
         _required(table, "endpoint", path),
         f"{path}.endpoint",
     )
-    allowed_raw = _required(table, "allowed-ips", path)
-    if not isinstance(allowed_raw, list):
-        _fail(f"{path}.allowed-ips", "must be an array of IPv4 networks")
-    allowed_ips = []
-    for index, item in enumerate(allowed_raw, start=1):
-        item_path = f"{path}.allowed-ips[{index}]"
-        text = _string(item, item_path)
-        try:
-            network = ipaddress.ip_network(text, strict=True)
-        except ValueError:
-            _fail(item_path, "must be an IPv4 network")
-        if not isinstance(network, ipaddress.IPv4Network):
-            _fail(item_path, "must be an IPv4 network")
-        allowed_ips.append(network)
     return MullvadEgress(
         interface=_string(
             _required(table, "interface", path),
@@ -692,7 +676,6 @@ def _parse_mullvad_egress(raw: object, name: str) -> MullvadEgress | None:
         ),
         endpoint_address=endpoint_address,
         endpoint_port=endpoint_port,
-        allowed_ips=tuple(allowed_ips),
         secret_name=_string(
             _required(table, "secret", path),
             f"{path}.secret",
@@ -700,10 +683,6 @@ def _parse_mullvad_egress(raw: object, name: str) -> MullvadEgress | None:
         route_table=_integer(
             _required(table, "route-table", path),
             f"{path}.route-table",
-        ),
-        firewall_mark=_integer(
-            _required(table, "firewall-mark", path),
-            f"{path}.firewall-mark",
         ),
     )
 
