@@ -12,7 +12,7 @@ def mullvad_readiness_script(fleet: Fleet) -> str:
         raise ValueError("Mullvad readiness requires fleet egress")
     egress = fleet.egress
     selected = tuple(
-        service for service in fleet.active_taps
+        service for service in fleet.services
         if service.krun.egress == "mullvad"
     )
     selected_taps = " ".join(f'"{service.tap_name}"' for service in selected)

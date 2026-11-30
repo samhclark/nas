@@ -30,7 +30,6 @@ class ImmichDeploymentTests(unittest.TestCase):
             set(components),
             {"server", "database", "cache", "machine-learning"},
         )
-        self.assertTrue(all(component.active_tap for component in components.values()))
 
     def test_server_and_cpu_machine_learning_use_the_same_pinned_release(self):
         components = {

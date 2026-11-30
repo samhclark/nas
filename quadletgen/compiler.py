@@ -76,17 +76,14 @@ def compile_fleet(fleet: Fleet) -> tuple[Artifact, ...]:
     artifacts: list[Artifact] = []
     for service in fleet.services:
         host = service.host
-        if service.container.enabled:
-            artifacts.append(
-                Artifact(
-                    Path(
-                        f"etc/containers/systemd/users/{host.uid}/"
-                        f"{service.info.name}.container"
-                    ),
-                    container_unit(service, fleet),
-                )
-            )
         artifacts += [
+            Artifact(
+                Path(
+                    f"etc/containers/systemd/users/{host.uid}/"
+                    f"{service.info.name}.container"
+                ),
+                container_unit(service, fleet),
+            ),
             Artifact(
                 Path(f"usr/lib/sysusers.d/nas-{host.slug}.conf"),
                 sysusers_conf(service),
@@ -101,18 +98,15 @@ def compile_fleet(fleet: Fleet) -> tuple[Artifact, ...]:
                 ),
                 ensure_account_unit(service, fleet),
             ),
+            Artifact(
+                Path(f"usr/lib/systemd/network/80-{service.tap_name}.netdev"),
+                networkd_netdev(service),
+            ),
+            Artifact(
+                Path(f"usr/lib/systemd/network/80-{service.tap_name}.network"),
+                networkd_network(service, fleet),
+            ),
         ]
-        if service.active_tap:
-            artifacts += [
-                Artifact(
-                    Path(f"usr/lib/systemd/network/80-{service.tap_name}.netdev"),
-                    networkd_netdev(service),
-                ),
-                Artifact(
-                    Path(f"usr/lib/systemd/network/80-{service.tap_name}.network"),
-                    networkd_network(service, fleet),
-                ),
-            ]
         if service.storage:
             artifacts += [
                 Artifact(

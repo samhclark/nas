@@ -22,9 +22,6 @@ def run(repo: Path, *, check: bool = False) -> int:
         fleet,
         overlay / "usr/share/nas/secrets/secrets.sops.yaml",
     )
-    for service in fleet.services:
-        if not service.container.enabled:
-            print(f"skip  quadlets/{service.source.name} container (disabled)")
     artifacts = compile_fleet(fleet)
     if check:
         check_artifacts(repo, overlay, artifacts)

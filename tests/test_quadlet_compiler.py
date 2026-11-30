@@ -26,7 +26,7 @@ class CompilerCharacterizationTests(unittest.TestCase):
         fleet = current_fleet()
 
         self.assertEqual(len(fleet.services), 19)
-        self.assertEqual(len(fleet.active_taps), 19)
+        self.assertEqual(len(fleet.services), 19)
         self.assertEqual(
             [service.host.uid for service in fleet.services],
             sorted(service.host.uid for service in fleet.services),
@@ -80,7 +80,7 @@ class FleetManifestTests(unittest.TestCase):
                     f"user@{service.host.uid}.service",
                     f"ensure-nas-{service.host.slug}-account.service",
                 ]
-                for service in self.fleet.active_taps
+                for service in self.fleet.services
             ],
         )
         self.assertEqual(

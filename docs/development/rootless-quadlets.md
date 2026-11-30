@@ -358,17 +358,15 @@ For each service, the compiler can emit:
 
 It also emits purpose-specific consumer manifests:
 
-- `fleet/account-units.list`: every declared identity, including disabled
-  services;
+- `fleet/account-units.list`: every declared service identity;
 - `fleet/active-taps.tsv`: active TAPs and exact user/account units;
 - `fleet/host-vm-taps.tsv`: root-owned TAPs for transient host-launched VMs,
   their guest addresses, and managed system units;
-- `fleet/secrets.tsv`: every declared secret route, including disabled
-  services;
+- `fleet/secrets.tsv`: every declared secret route;
 - `fleet/assets.list`: every declared image asset tree.
 
 Membership carries policy. Consumers must not reconstruct unit names, parse
-TOML, or reinterpret `enabled` flags.
+TOML, or infer membership independently.
 
 ## Operational invariants
 
@@ -382,8 +380,6 @@ TOML, or reinterpret `enabled` flags.
 - The network policy's current-boot marker is the fail-closed guest boundary.
   Loss of nftables or networkd removes readiness and stops the dedicated user
   managers before policy is flushed.
-- Disabled services retain identity, secret routing, and asset labeling, but
-  produce no Quadlet or TAP runtime artifacts.
 - `/usr` is immutable at runtime. New image content does not overwrite existing
   `/var`; migrations and preparation units must account for persisted state.
 - Agents never connect to the production NAS. Prepare the smallest reviewed

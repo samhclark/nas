@@ -324,6 +324,8 @@ name = "token"
         self.assert_invalid(
             service_toml(container='network = "host"'), "unknown keys: network"
         )
+        self.assert_invalid(service_toml(container="enabled = false"), "unknown keys: enabled")
+        self.assert_invalid(service_toml(container="enabled = true"), "unknown keys: enabled")
         self.assert_invalid(source + "enabled = false\n", "unknown keys: enabled")
         self.assert_invalid(source + 'network = "tap"\n', "unknown keys: network")
         self.assert_invalid_field(
@@ -350,7 +352,6 @@ name = "token"
             )
         )
 
-        self.assertTrue(service.active_tap)
         self.assertEqual(service.tap_name, "krun-51999")
         self.assertEqual(str(service.tap_guest), "10.253.99.2/30")
         self.assertEqual(str(service.tap_gateway), "10.253.99.1/30")

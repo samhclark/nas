@@ -28,8 +28,6 @@ files; root-owned host-VM TAPs are declared as `[[host-vm-taps]]` in
 - `[krun].host-access` allowlists guest access to selected host-gateway ports.
 - An endpoint's optional `host` declares host publication. For TAP guests, the
   compiler renders nftables DNAT rather than `PublishPort=`.
-- Disabled services keep their allocated identity but disappear from active
-  TAP, peer, and policy output.
 
 The compiler rejects undeclared peers, port mismatches, duplicate subnets,
 unsupported bind addresses, spoofable topology, and overlapping identities.
@@ -41,7 +39,7 @@ VictoriaMetrics. Caddy is not a consumer.
 
 ## Generated data plane
 
-For each active service the compiler emits:
+For each service the compiler emits:
 
 - `krun-<uid>.netdev`, owned by the service account with `VNetHeader=yes`;
 - a matching networkd configuration with the gateway and one-address DHCP
@@ -108,7 +106,7 @@ for other clients. The individual Quadlets leave their ports unpublished.
 publishes readiness only after:
 
 1. every service identity exists;
-2. networkd has configured every active service and host-VM TAP and gateway;
+2. networkd has configured every service TAP, host-VM TAP, and gateway;
 3. the required nftables chains exist.
 
 Only then does it start the dedicated service user managers. Each TAP Quadlet

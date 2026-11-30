@@ -185,7 +185,7 @@ class MullvadEgressTests(unittest.TestCase):
         script = artifacts[Path("usr/local/bin/nas-egress-mullvad-readiness.sh")]
         forward = artifacts[Path("etc/nftables/nas-krun-filter.nft")].splitlines()
         nat = artifacts[Path("etc/nftables/nas-krun-nat.nft")].splitlines()
-        selected = [s for s in fleet.active_taps if s.krun.egress == "mullvad"]
+        selected = [s for s in fleet.services if s.krun.egress == "mullvad"]
         first = selected[0]
         # nft prints rule lines with indentation; keep the generated policy as input.
         forward_rules = [
@@ -708,16 +708,6 @@ cat "$DATA/$key"
                 "_fleet.toml: secret 'mullvad-private-key'",
             ):
                 verify_sops(fleet, sops_path)
-
-    def test_service_egress_requires_an_enabled_container(self):
-        with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
-            path = Path(directory_name) / "download.toml"
-            path.write_text(
-                service_toml(name="download", container="enabled = false")
-                + 'egress = "mullvad"\n'
-            )
-            with self.assertRaisesRegex(ConfigError, "requires an active TAP"):
-                load_service(path)
 
     def test_rejects_unknown_egress_value(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:

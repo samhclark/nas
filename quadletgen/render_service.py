@@ -60,7 +60,7 @@ def container_unit(service: Service, fleet: Fleet) -> str:
     # libkrun opens /dev/net/tun after crun enters the container mount
     # namespace, so the device must exist there as well as on the host.
     lines.append("AddDevice=/dev/net/tun")
-    for peer in fleet.active_taps:
+    for peer in fleet.services:
         lines.append(f"AddHost={peer.info.name}.krun:{peer.tap_guest.ip}")
     lines.append(f"AddHost=host.krun.internal:{service.tap_gateway.ip}")
     for server in container.dns:
