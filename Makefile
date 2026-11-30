@@ -30,12 +30,6 @@ SHELLCHECK_IMAGE ?= docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a
 UV           ?= uv
 UV_RUN       := $(UV) run --locked
 
-SHELL_SOURCES := $(shell \
-	git ls-files '*.sh' ':!:docs/history/**' | \
-	while IFS= read -r source; do \
-		test ! -f "$$source" || printf '%s\n' "$$source"; \
-	done)
-
 ## Colors
 COLOR_BLUE  = \033[34m
 COLOR_GREEN = \033[32m
@@ -107,11 +101,21 @@ check-generated: ## Verify generated artifacts are current without changing them
 	@$(UV_RUN) python generate-quadlets.py --check
 
 .PHONY: check-shell
+check-shell: SHELL := /bin/bash
 check-shell: ## Check all maintained shell programs
-	@$(PODMAN) run --rm \
-		--security-opt label=disable \
-		--volume "$(PWD)":/mnt:ro --workdir /mnt \
-		$(SHELLCHECK_IMAGE) --severity=warning $(SHELL_SOURCES)
+	@set -o pipefail; git ls-files -z -- . ':!docs/history/**' | { \
+		sources=(); \
+		while IFS= read -r -d '' path; do \
+			[[ -f "$$path" && ! -L "$$path" ]] || continue; \
+			IFS= read -r header < "$$path" || [[ -n "$$header" ]] || continue; \
+			if [[ $$header =~ ^\#![[:blank:]]*([^[:blank:]]*/env[[:blank:]]+(-S[[:blank:]]+)?|[^[:blank:]]*/)(sh|bash|dash|ash|ksh)([[:blank:]]|$$) ]]; then \
+				sources+=("$$path"); \
+			fi; \
+		done; \
+		$(PODMAN) run --rm --security-opt label=disable \
+			--volume "$(PWD)":/mnt:ro --workdir /mnt \
+			$(SHELLCHECK_IMAGE) --severity=warning -- "$${sources[@]}"; \
+	}
 
 .PHONY: check-ignition
 check-ignition: ## Validate Butane strictly without writing ignition.json
