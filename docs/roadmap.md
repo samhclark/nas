@@ -209,24 +209,5 @@ called out. A task is not active merely because it is listed here.
   actually retired; allocated numeric identities are never reused.
 - New services require an explicit storage, exposure, secrets, monitoring, and
   backup-or-no-backup disposition. There is currently no service-addition
-  backlog.
-
-## Adding a service
-
-1. Allocate a namespaced `_nas_*` identity and never-reused UID in the bucket
-   documented by `AGENTS.md`.
-2. Add one strict `quadlets/<service>.toml` with its container, TAP, storage,
-   asset, secret, and typed startup contracts.
-3. Add image-controlled assets or a specialized ZFS preparation unit only
-   when the service actually needs them. Add encrypted values to the SOPS file
-   for every declared secret.
-4. Run `make generate-quadlets`. The compiler derives account enablement,
-   subordinate IDs, service files, network policy, secret routing, and asset
-   labeling inventories.
-5. Run `make check`, `make test`, and `make build`, then commit the source and
-   generated artifacts together.
-6. Add a Caddy route and service-specific operator checks only if the service
-   is user-facing.
-
-If adding a service requires duplicating an identity list, manually editing a
-generated unit, or parsing TOML in shell, fix the platform boundary instead.
+  backlog. Follow the [service playbook](development/rootless-quadlets.md#add-a-service)
+  when adding one.

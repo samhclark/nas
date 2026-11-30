@@ -79,13 +79,9 @@ dependencies on PostgreSQL and Valkey. Machine learning remains independently
 restartable: the server knows its named address, but core photo availability is
 not coupled to model-service startup.
 
-This deployment also forced two intentionally narrow container additions:
-typed shared-memory sizing for PostgreSQL and the official rootless hardening
-fields (`no-new-privileges` and dropped capabilities). A positive
-`container-user` generates both `User=UID:GID` and a matching `keep-id` user
-namespace. The service host identity therefore remains the owner of its
-declared storage, while the intended application identity appears inside the
-container as UID/GID 1000:1000.
+The PostgreSQL Quadlet declares its shared memory size and service identity.
+The [service playbook](../development/rootless-quadlets.md#2-pin-the-container-contract)
+explains how the compiler maps container users and groups to host identities.
 
 Immich PostgreSQL needs one additional, image-specific compatibility boundary.
 The upstream wrapper alone does not prove the production UID contract: under
