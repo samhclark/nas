@@ -15,7 +15,7 @@ subid-start = 512700000
 display-name = "VictoriaLogs"
 
 [container]
-image = "docker.io/victoriametrics/victoria-logs:v1.54.0@sha256:ee4e820cac3721f5f5d91641b950c22439593adc4224f9655e5333d5a84c1dfe"
+image = "docker.io/victoriametrics/victoria-logs:v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1"
 container-user = 0
 exec = "-storageDataPath=/victoria-logs-data -retentionPeriod=7d -retention.maxDiskUsagePercent=80 -search.maxQueryTimeRange=7d -search.maxQueryDuration=15s -search.maxConcurrentRequests=2 -httpListenAddr=0.0.0.0:9428"
 
