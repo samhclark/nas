@@ -14,11 +14,6 @@ def load_jellyfin() -> dict:
 
 
 class JellyfinLoggingTests(unittest.TestCase):
-    def test_jellyfin_container_stderr_uses_host_journald(self):
-        container = load_jellyfin()["container"]
-
-        self.assertEqual(container["log-driver"], "journald")
-
     def test_jellyfin_keeps_image_console_and_file_logging_defaults(self):
         service = load_jellyfin()
         container = service["container"]

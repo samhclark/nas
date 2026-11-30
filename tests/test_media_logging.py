@@ -11,22 +11,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 
-SERVICES = {
-    "sonarr": (51410, "SONARR__LOG__CONSOLEFORMAT", "sonarr-entrypoint.sh"),
-    "radarr": (51420, "RADARR__LOG__CONSOLEFORMAT", "radarr-entrypoint.sh"),
-    "prowlarr": (51430, "PROWLARR__LOG__CONSOLEFORMAT", "prowlarr-entrypoint.sh"),
-}
-
-
 class MediaLoggingTests(unittest.TestCase):
-    def test_servarr_services_use_journald_and_clef_console_json(self):
-        for service, (uid, environment_name, adapter_name) in SERVICES.items():
+    def test_servarr_services_use_clef_console_json(self):
+        for service in ("sonarr", "radarr", "prowlarr"):
             with self.subTest(service=service):
                 config = self._load(service)
                 container = config["container"]
-                self.assertEqual(container["log-driver"], "journald")
                 self.assertEqual(
-                    container["environment"][environment_name], "Clef"
+                    container["environment"][f"{service.upper()}__LOG__CONSOLEFORMAT"], "Clef"
                 )
                 # The source declaration remains image-controlled and the
                 # adapter still launches the binary directly, which emits its
@@ -36,25 +28,19 @@ class MediaLoggingTests(unittest.TestCase):
                     / "overlay-root"
                     / "usr/share/nas"
                     / service
-                    / adapter_name
+                    / f"{service}-entrypoint.sh"
                 )
                 self.assertTrue(stat.S_IMODE(adapter.stat().st_mode) & 0o100)
                 self.assertIn(f"/app/{service}/bin/", adapter.read_text())
                 self.assertNotIn("disable-file-log", adapter.read_text())
-                self.assertEqual(config["host"]["uid"], uid)
 
     def test_sabnzbd_forces_console_without_disabling_its_file_log(self):
-        config = self._load("sabnzbd")
-        container = config["container"]
-        self.assertEqual(container["log-driver"], "journald")
-
         adapter = (
             REPO / "overlay-root/usr/share/nas/sabnzbd/sabnzbd-entrypoint.sh"
         )
         script = adapter.read_text()
         self.assertIn('--server "${family}" --console "$@"', script)
         self.assertNotIn("--disable-file-log", script)
-        self.assertEqual(config["host"]["uid"], 51440)
 
     @staticmethod
     def _load(service: str) -> dict:

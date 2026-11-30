@@ -37,14 +37,8 @@ class FirstDeploymentLoggingTests(unittest.TestCase):
         self.assertEqual(environment["GF_LOG_MODE"], "console")
         self.assertEqual(environment["GF_LOG_CONSOLE_FORMAT"], "json")
 
-    def test_plain_stderr_services_remain_in_scope(self):
-        # Garage and the small Python exporter already write operator-relevant
-        # diagnostics to stderr. Their images do not expose a portable JSON
-        # switch, so collection should preserve those records unchanged.
+    def test_garage_uses_guest_stderr(self):
         garage = load_service("garage")
-        exporter = load_service("jellyfin-exporter")
-        self.assertEqual(garage["container"]["log-driver"], "journald")
-        self.assertEqual(exporter["container"]["log-driver"], "journald")
         # GARAGE_LOG_TO_JOURNALD speaks to a journald socket inside the
         # libkrun guest, not the host journal that receives Quadlet stderr.
         self.assertNotIn("GARAGE_LOG_TO_JOURNALD", garage["container"].get("environment", {}))

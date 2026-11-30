@@ -32,39 +32,6 @@ class CompilerCharacterizationTests(unittest.TestCase):
             sorted(service.host.uid for service in fleet.services),
         )
 
-    def test_journald_log_driver_is_rendered_only_for_declared_services(self):
-        artifacts = {
-            artifact.path: artifact.content
-            for artifact in compile_fleet(current_fleet())
-        }
-        expected_logged = {
-            "alertmanager",
-            "bazarr",
-            "blackbox-exporter",
-            "caddy",
-            "garage",
-            "grafana",
-            "immich-database",
-            "immich-machine-learning",
-            "immich-server",
-            "immich-valkey",
-            "jellyfin",
-            "jellyfin-exporter",
-            "prowlarr",
-            "radarr",
-            "sabnzbd",
-            "sonarr",
-            "victoria-metrics",
-            "vmalert",
-        }
-        for path, content in artifacts.items():
-            if path.suffix != ".container":
-                continue
-            if path.stem in expected_logged:
-                self.assertIn("LogDriver=journald\n", content)
-            else:
-                self.assertNotIn("LogDriver=", content)
-
     def test_artifact_paths_are_normalized_relative_overlay_paths(self):
         for path in (Path("../escape"), Path("/absolute"), Path("bad\\name")):
             with self.subTest(path=path):

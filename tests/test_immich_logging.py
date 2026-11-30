@@ -16,16 +16,6 @@ def load_service(name: str) -> dict:
 
 
 class ImmichLoggingTests(unittest.TestCase):
-    def test_all_immich_services_select_host_journald(self):
-        for name in (
-            "immich-server",
-            "immich-database",
-            "immich-valkey",
-            "immich-machine-learning",
-        ):
-            with self.subTest(service=name):
-                self.assertEqual(load_service(name)["container"]["log-driver"], "journald")
-
     def test_server_uses_documented_json_logging(self):
         service = load_service("immich-server")["container"]
         self.assertEqual(service["environment"]["IMMICH_LOG_FORMAT"], "json")

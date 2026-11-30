@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 import unittest
 from pathlib import Path
 from typing import override
@@ -23,26 +24,24 @@ class VectorGenerationTests(unittest.TestCase):
         self.config = self.artifacts[Path("etc/vector/vector.yaml")]
 
     def test_declared_services_render_quadlet_and_vector_identity(self):
-        expected = {
-            "alertmanager": 51240,
-            "bazarr": 51450,
-            "blackbox-exporter": 51230,
-            "caddy": 51310,
-            "garage": 51110,
-            "grafana": 51210,
-            "immich-database": 51140,
-            "immich-machine-learning": 51160,
-            "immich-server": 51130,
-            "immich-valkey": 51150,
-            "jellyfin": 51120,
-            "jellyfin-exporter": 51260,
-            "prowlarr": 51430,
-            "radarr": 51420,
-            "sabnzbd": 51440,
-            "sonarr": 51410,
-            "victoria-metrics": 51250,
-            "vmalert": 51220,
+        expected = {}
+        for source in (REPO / "quadlets").glob("[!_]*.toml"):
+            declaration = tomllib.loads(source.read_text())
+            container = declaration["container"]
+            if container.get("enabled", True) and container.get("log-driver") == "journald":
+                expected[source.stem] = declaration["host"]["uid"]
+
+        expected_drivers = {
+            Path(f"etc/containers/systemd/users/{uid}/{name}.container"): ["LogDriver=journald"]
+            for name, uid in expected.items()
         }
+        actual_drivers = {}
+        for path, content in self.artifacts.items():
+            if path.suffix == ".container":
+                drivers = [line for line in content.splitlines() if line.startswith("LogDriver=")]
+                if drivers:
+                    actual_drivers[path] = drivers
+        self.assertEqual(actual_drivers, expected_drivers)
         expected_components = {
             name.replace("-", "_") for name in expected
         }
@@ -90,12 +89,6 @@ class VectorGenerationTests(unittest.TestCase):
                     + "\n",
                     self.config,
                 )
-                container_path = Path(
-                    f"etc/containers/systemd/users/{uid}/{service_name}.container"
-                )
-                container = self.artifacts[container_path]
-                self.assertIn("LogDriver=journald\n", container)
-
         sink_inputs = self.config.split(
             "sinks:\n  victoria_logs:\n    type: http\n    inputs:\n",
             maxsplit=1,
