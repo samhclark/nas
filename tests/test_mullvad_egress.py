@@ -22,10 +22,8 @@ interface = "wg-arr"
 address = "10.72.38.9/32"
 peer-public-key = "xpZ3ZDEukbqKQvdHwaqKMUhsYhcYD3uLPUh1ACsVr1s="
 endpoint = "23.144.160.86:3094"
-allowed-ips = ["0.0.0.0/0"]
 secret = "mullvad-private-key"
 route-table = 51820
-firewall-mark = 51820
 """
 
 
@@ -84,13 +82,8 @@ class MullvadEgressTests(unittest.TestCase):
         )
         self.assertEqual(str(egress.endpoint_address), "23.144.160.86")
         self.assertEqual(egress.endpoint_port, 3094)
-        self.assertEqual(
-            [str(item) for item in egress.allowed_ips],
-            ["0.0.0.0/0"],
-        )
         self.assertEqual(egress.secret_name, "mullvad-private-key")
         self.assertEqual(egress.route_table, 51820)
-        self.assertEqual(egress.firewall_mark, 51820)
 
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
             path = self.write_fleet(Path(directory_name))
@@ -586,8 +579,9 @@ cat "$DATA/$key"
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_selected_policy_uses_typed_egress_interface(self):
+    def test_policy_uses_the_declared_interface_and_route_table(self):
         alternate = MULLVAD.replace('interface = "wg-arr"', 'interface = "wg-test"')
+        alternate = alternate.replace("route-table = 51820", "route-table = 54321")
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
             directory = Path(directory_name)
             selected_path = directory / "download.toml"
@@ -611,6 +605,8 @@ cat "$DATA/$key"
         self.assertIn('oifname "wg-test" masquerade', nat)
         self.assertNotIn('oifname "wg-arr" masquerade', nat)
         self.assertIn('INTERFACE=wg-test', readiness)
+        netdev = artifacts[Path('usr/lib/systemd/network/70-wg-arr.netdev')]
+        self.assertIn('FirewallMark=54321\nRouteTable=54321\n', netdev)
 
     def test_only_mullvad_tap_services_get_the_egress_wait(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
@@ -723,12 +719,9 @@ cat "$DATA/$key"
             "address": 'address = "10.72.38.9/31"',
             "peer key": 'peer-public-key = "not-base64"',
             "endpoint": 'endpoint = "[::1]:3094"',
-            "allowed IPs": 'allowed-ips = ["10.0.0.0/8"]',
             "secret": 'secret = "bad secret"',
             "route table": "route-table = 0",
-            "firewall mark": "firewall-mark = 0",
             "reserved route table": "route-table = 255",
-            "mismatched mark": "firewall-mark = 51821",
             "non-WireGuard interface": 'interface = "tailscale0"',
         }
         for label, replacement in cases.items():

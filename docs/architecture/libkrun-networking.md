@@ -64,9 +64,9 @@ Each selected service opts in with `egress = "mullvad"` under `[krun]` in
 its [Quadlet source](../../quadlets/). The [media automation runbook](../operations/media-automation.md)
 lists application endpoints and their consumers.
 
-The host creates `wg-arr` from the typed `[egress.mullvad]` declaration. Its
-address, peer public key, endpoint, `0.0.0.0/0` AllowedIPs, route table, and
-firewall mark are generated from that declaration. The private key is supplied
+The host creates `wg-arr` from the typed `[egress.mullvad]` declaration. It uses
+the declared address, peer public key, and endpoint. The compiler emits
+`AllowedIPs=0.0.0.0/0` and uses the declared route table as the firewall mark. The private key is supplied
 to systemd-networkd through a `LoadCredential=` drop-in from
 `/run/nas-secrets/mullvad/mullvad-private-key`; the encrypted SOPS value is not
 embedded in the network unit or in a container.

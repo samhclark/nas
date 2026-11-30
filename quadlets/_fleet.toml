@@ -32,10 +32,8 @@ interface = "wg-arr"
 address = "10.72.38.9/32"
 peer-public-key = "xpZ3ZDEukbqKQvdHwaqKMUhsYhcYD3uLPUh1ACsVr1s="
 endpoint = "23.144.160.86:3094"
-allowed-ips = ["0.0.0.0/0"]
 secret = "mullvad-private-key"
 route-table = 51820
-firewall-mark = 51820
 
 [[resources]]
 name = "media"
