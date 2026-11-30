@@ -40,8 +40,7 @@ here rather than reading rollout plans or evidence logs.
 - [`investigations/jellyfin-hardware-transcoding.md`](investigations/jellyfin-hardware-transcoding.md)
   — VM-isolated hardware transcoding investigation
 - [`investigations/sabnzbd-network-stall.md`](investigations/sabnzbd-network-stall.md)
-  — deferred receive-stall investigation, incident evidence, and unconfirmed
-  libkrun notification hypothesis
+  — receive-stall symptoms, recovery checks and criteria for reopening the investigation
 
 Completed migration plans and rollout evidence are retained only for
 provenance. They are not current instructions and live under

@@ -25,6 +25,7 @@ work, and never execute its commands against the NAS.
 Investigation evidence:
 
 - [`investigations/jellyfin-hardware-transcoding-2026-08-06.md`](investigations/jellyfin-hardware-transcoding-2026-08-06.md) — GPU and external-kernel probe results
+- [SABnzbd network stall, 2026-11-01](investigations/sabnzbd-network-stall-2026-11-01.md) — incident timeline, observations and local experiment
 
 Recent deployment retrospectives:
 
