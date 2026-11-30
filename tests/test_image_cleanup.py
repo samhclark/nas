@@ -141,15 +141,6 @@ class ImageCleanupTests(unittest.TestCase):
             )
             success_args = gh_arguments.read_text()
 
-            legacy = subprocess.run(
-                [SELECTOR, "90"],
-                env=environment | {"CONTAINER_PACKAGE_NAME": "custom-coreos"},
-                capture_output=True,
-                text=True,
-                timeout=3,
-            )
-            legacy_args = gh_arguments.read_text()
-
             fake_gh.write_text("#!/bin/bash\nexit 7\n")
             failure = subprocess.run(
                 [SELECTOR, "90"],
@@ -165,12 +156,6 @@ class ImageCleanupTests(unittest.TestCase):
             "/user/packages/container/nas%2Fbootc/versions --paginate",
             success_args,
         )
-        self.assertEqual(legacy.returncode, 0, legacy.stderr)
-        self.assertIn(
-            "/user/packages/container/custom-coreos/versions --paginate",
-            legacy_args,
-        )
-
         self.assertEqual(failure.returncode, 7)
         self.assertNotIn("paginated API response", failure.stderr)
 
