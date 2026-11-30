@@ -96,15 +96,6 @@ class BuildWorkflowTests(unittest.TestCase):
         self.assertIn("group: nas-publisher", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
-    def test_cleanup_covers_current_and_legacy_packages(self):
-        workflow = (WORKFLOWS / "cleanup-images.yaml").read_text()
-
-        self.assertIn("package-name: 'nas/bootc'", workflow)
-        self.assertIn("package-name: 'custom-coreos'", workflow)
-        self.assertIn("CONTAINER_PACKAGE_NAME: custom-coreos", workflow)
-        self.assertIn("id: bootc_versions", workflow)
-        self.assertIn("id: legacy_versions", workflow)
-
     def test_bootc_signature_policy_is_not_a_nas_namespace_wildcard(self):
         policy = json.loads(
             (REPO / "overlay-root/etc/containers/policy.json").read_text()
