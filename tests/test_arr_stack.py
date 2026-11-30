@@ -38,7 +38,6 @@ class ArrStackTests(unittest.TestCase):
         for name, (_, address, port) in EXPECTED.items():
             with self.subTest(service=name):
                 service = self.services[name]
-                self.assertTrue(service.active_tap)
                 self.assertEqual(service.tap_guest.ip.compressed, address)
                 self.assertEqual(service.krun.egress, "mullvad")
                 self.assertEqual(

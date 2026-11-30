@@ -291,7 +291,7 @@ def _parse_container(raw: object, name: str) -> ContainerSpec:
         raw,
         path,
         {
-            "image", "log-driver", "entrypoint", "enabled", "container-user",
+            "image", "log-driver", "entrypoint", "container-user",
             "health-cmd",
             "no-new-privileges", "drop-capabilities", "shm-size-mib", "dns",
             "environment", "volumes", "secrets", "endpoints", "exec",
@@ -313,7 +313,6 @@ def _parse_container(raw: object, name: str) -> ContainerSpec:
         image=image,
         log_driver=log_driver,
         entrypoint=entrypoint,
-        enabled=_boolean(table["enabled"], f"{path}.enabled") if "enabled" in table else True,
         container_user=_integer(table["container-user"], f"{path}.container-user")
         if "container-user" in table else None,
         health_cmd=health_cmd,

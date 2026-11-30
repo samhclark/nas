@@ -177,7 +177,6 @@ class ContainerSpec:
     image: str
     log_driver: Literal["journald"] | None = None
     entrypoint: str | None = None
-    enabled: bool = True
     container_user: int | None = None
     health_cmd: Literal["none"] | None = None
     no_new_privileges: bool = False
@@ -258,10 +257,6 @@ class Service:
         return None
 
     @property
-    def active_tap(self) -> bool:
-        return self.container.enabled
-
-    @property
     def tap_name(self) -> str:
         name = f"krun-{self.host.uid}"
         if not TAP_NAME_RE.fullmatch(name):
@@ -326,18 +321,8 @@ class Fleet:
         )
 
     @property
-    def active_taps(self) -> tuple[Service, ...]:
-        return tuple(service for service in self.services if service.active_tap)
-
-    @property
     def routed_taps(self) -> tuple[Service | HostVmTap, ...]:
-        return (*self.active_taps, *self.host_vm_taps)
-
-    @property
-    def taps_by_name(self) -> Mapping[str, Service]:
-        return MappingProxyType(
-            {service.info.name: service for service in self.active_taps}
-        )
+        return (*self.services, *self.host_vm_taps)
 
     @property
     def services_by_name(self) -> Mapping[str, Service]:
@@ -568,14 +553,10 @@ def _validate_identity(service: Service) -> None:
             minimum=1,
             maximum=MAX_LINUX_ID,
         )
-        if (
-            service.active_tap
-            and service.container.container_user
-            != identity.mapped_container_id
-        ):
+        if service.container.container_user != identity.mapped_container_id:
             _fail(
                 path,
-                "active TAP with mapped identity requires container-user "
+                "mapped identity requires container-user "
                 "to equal mapped-container-id",
             )
     elif identity.mapped_group is not None:
@@ -772,8 +753,6 @@ def _validate_container(service: Service) -> None:
         _fail(f"{path}.log-driver", 'currently supports only "journald"')
     if container.entrypoint is not None:
         _validate_unit_atom(container.entrypoint, f"{path}.entrypoint")
-    if type(container.enabled) is not bool:
-        _fail(f"{path}.enabled", "must be a boolean")
     if container.container_user is not None:
         _validate_integer(
             container.container_user,
@@ -874,15 +853,8 @@ def _validate_container(service: Service) -> None:
 def _validate_krun(service: Service) -> None:
     krun = service.krun
     path = f"{service.source.name}: [krun]"
-    egress = krun.egress
-    if egress is not None:
-        if egress != "mullvad":
-            _fail(f"{path}.egress", 'must be "mullvad"')
-        if not service.active_tap:
-            _fail(
-                f"{path}.egress",
-                "requires an active TAP network",
-            )
+    if krun.egress is not None and krun.egress != "mullvad":
+        _fail(f"{path}.egress", 'must be "mullvad"')
     _validate_integer(krun.cpus, f"{path}.cpus", minimum=1)
     _validate_integer(krun.ram_mib, f"{path}.ram-mib", minimum=128)
     for server in service.container.dns:
@@ -1093,8 +1065,7 @@ def _validate_fleet(fleet: Fleet) -> None:
     ranges: list[tuple[int, int, str]] = []
     tap_networks: dict[ipaddress.IPv4Network, str] = {}
     host_publications: dict[tuple[int, Protocol], str] = {}
-    tap_names = {service.info.name for service in services if service.active_tap}
-    service_names = {service.info.name for service in services}
+    by_name = fleet.services_by_name
     application_roles: dict[tuple[str, str], str] = {}
     host_uids = {service.host.uid for service in services}
     main_subid_ranges = [
@@ -1207,32 +1178,29 @@ def _validate_fleet(fleet: Fleet) -> None:
                     f"read-write access requires fleet group "
                     f"{resource.shared_group!r}",
                 )
-        if service.container.enabled:
-            for endpoint in service.container.endpoints:
-                if endpoint.host_port is None:
-                    continue
-                publication_key = (endpoint.host_port, endpoint.protocol)
-                if publication_key in host_publications:
-                    _fail(
-                        name,
-                        f"host {endpoint.protocol.value} port {endpoint.host_port} is also "
-                        f"published by {host_publications[publication_key]}",
-                    )
-                host_publications[publication_key] = name
-        if not service.active_tap:
-            continue
+        for endpoint in service.container.endpoints:
+            if endpoint.host_port is None:
+                continue
+            publication_key = (endpoint.host_port, endpoint.protocol)
+            if publication_key in host_publications:
+                _fail(
+                    name,
+                    f"host {endpoint.protocol.value} port {endpoint.host_port} is also "
+                    f"published by {host_publications[publication_key]}",
+                )
+            host_publications[publication_key] = name
         network = service.krun.ipv4.network
         if network in tap_networks:
             _fail(name, f"TAP subnet {network} is also used by {tap_networks[network]}")
         tap_networks[network] = name
         for endpoint in service.container.endpoints:
             for consumer in endpoint.consumers:
-                if consumer not in tap_names:
+                if consumer not in by_name:
                     _fail(name, f"unknown TAP consumer service {consumer!r}")
 
-    service_tap_interfaces = {service.tap_name for service in fleet.active_taps}
+    service_tap_interfaces = {service.tap_name for service in fleet.services}
     for tap in fleet.host_vm_taps:
-        if tap.name in service_names:
+        if tap.name in by_name:
             _fail("fleet", f"host VM TAP name {tap.name!r} conflicts with a service")
         if tap.interface in service_tap_interfaces:
             _fail("fleet", f"host VM TAP interface {tap.interface!r} conflicts with a service TAP")
@@ -1244,25 +1212,14 @@ def _validate_fleet(fleet: Fleet) -> None:
             )
         tap_networks[network] = f"host VM TAP {tap.name}"
 
-    by_name = {service.info.name: service for service in services}
     for service in services:
         for dependency in service.startup.dependencies:
-            if not service.active_tap:
-                _fail(
-                    service.source.name,
-                    "startup dependencies require an active TAP service",
-                )
-            if dependency.service not in service_names:
+            if dependency.service not in by_name:
                 _fail(
                     service.source.name,
                     f"unknown dependency service {dependency.service!r}",
                 )
             target = by_name[dependency.service]
-            if not target.active_tap:
-                _fail(
-                    service.source.name,
-                    f"dependency service {dependency.service!r} must be an active TAP",
-                )
             endpoint = target.endpoints_by_name.get(dependency.endpoint)
             if endpoint is None:
                 _fail(
@@ -1291,5 +1248,5 @@ def _validate_fleet(fleet: Fleet) -> None:
                 "subordinate ID ranges overlap between "
                 f"{previous_name} and {current_name}",
             )
-    if not tap_names:
-        _fail("fleet", "must contain at least one active TAP service")
+    if not services:
+        _fail("fleet", "must contain at least one TAP service")

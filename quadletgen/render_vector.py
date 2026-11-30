@@ -15,7 +15,7 @@ def _component_name(service: Service) -> str:
 
 
 def journald_services(fleet: Fleet) -> tuple[Service, ...]:
-    """Return enabled services which opt into host journald collection.
+    """Return services which opt into host journald collection.
 
     ``container.log-driver = "journald"`` is deliberately the single
     declaration: Quadlet rendering and Vector collection cannot drift apart.
@@ -25,8 +25,7 @@ def journald_services(fleet: Fleet) -> tuple[Service, ...]:
             (
                 service
                 for service in fleet.services
-                if service.container.enabled
-                and service.container.log_driver == "journald"
+                if service.container.log_driver == "journald"
             ),
             key=lambda service: service.info.name,
         )

@@ -28,7 +28,7 @@ class VectorGenerationTests(unittest.TestCase):
         for source in (REPO / "quadlets").glob("[!_]*.toml"):
             declaration = tomllib.loads(source.read_text())
             container = declaration["container"]
-            if container.get("enabled", True) and container.get("log-driver") == "journald":
+            if container.get("log-driver") == "journald":
                 expected[source.stem] = declaration["host"]["uid"]
 
         expected_drivers = {

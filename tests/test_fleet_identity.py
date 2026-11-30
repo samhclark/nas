@@ -165,7 +165,7 @@ class FleetIdentityTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigError, "duplicate group gid"):
                 Fleet.build([undefined], duplicate_gid)
 
-    def test_requires_mapped_container_user_for_active_tap(self):
+    def test_requires_mapped_container_user(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:
             directory = Path(directory_name)
             for container_user in (None, 999):
@@ -180,7 +180,7 @@ class FleetIdentityTests(unittest.TestCase):
                         )
                     with self.assertRaisesRegex(
                         ConfigError,
-                        "active TAP.*container-user.*mapped-container-id",
+                        "mapped identity.*container-user.*mapped-container-id",
                     ):
                         self.write_service(directory, source)
 

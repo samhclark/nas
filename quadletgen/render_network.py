@@ -150,7 +150,7 @@ unmanaged-devices={unmanaged}
 
 def nft_filter(fleet: Fleet) -> str:
     taps = fleet.routed_taps
-    service_taps = fleet.active_taps
+    service_taps = fleet.services
     selected = tuple(
         service for service in service_taps
         if service.krun.egress == "mullvad"
@@ -166,7 +166,7 @@ def nft_filter(fleet: Fleet) -> str:
     out_exclusions = " ".join(
         f'oifname != "{service.tap_name}"' for service in taps
     )
-    by_name = fleet.taps_by_name
+    by_name = fleet.services_by_name
     lines = [fleet_header("TAP fleet filter"), "chain nas_krun_input {"]
     for service in taps:
         lines.append(
@@ -282,7 +282,7 @@ def nft_filter(fleet: Fleet) -> str:
 def networkd_dependencies(fleet: Fleet) -> str:
     account_units = [
         f"ensure-nas-{service.host.slug}-account.service"
-        for service in fleet.active_taps
+        for service in fleet.services
     ]
     after = list(account_units)
     requires = []
@@ -316,7 +316,7 @@ def network_policy_script(fleet: Fleet) -> str:
     tap_names = " ".join(f'"{service.tap_name}"' for service in taps)
     gateways = " ".join(f'"{service.tap_gateway}"' for service in taps)
     user_units = " ".join(
-        f'"user@{service.host.uid}.service"' for service in fleet.active_taps
+        f'"user@{service.host.uid}.service"' for service in fleet.services
     )
     managed_units = " ".join(
         f'"{unit}"'
@@ -451,7 +451,7 @@ esac
 def network_policy_unit(fleet: Fleet) -> str:
     account_units = [
         f"ensure-nas-{service.host.slug}-account.service"
-        for service in fleet.active_taps
+        for service in fleet.services
     ]
     accounts = " ".join(account_units)
     return "\n".join(
@@ -494,7 +494,7 @@ def nftables_policy_dropin() -> str:
 
 def nft_nat(fleet: Fleet) -> str:
     taps = fleet.routed_taps
-    service_taps = fleet.active_taps
+    service_taps = fleet.services
     selected = tuple(
         service for service in service_taps
         if service.krun.egress == "mullvad"

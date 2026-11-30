@@ -27,7 +27,7 @@ def active_taps_manifest(fleet: Fleet) -> str:
         generated_header("active TAP services"),
         "# tap\tuser-unit\taccount-unit",
     ]
-    for service in fleet.active_taps:
+    for service in fleet.services:
         lines.append(
             _row(
                 service.tap_name,
