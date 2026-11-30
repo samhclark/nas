@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fcntl
 import gzip
+import json
 import os
 import subprocess
 import tempfile
@@ -14,6 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = REPO / "overlay-root/usr/local/bin/nas-backup-immich"
+PINS = REPO / "overlay-root/usr/share/nas/immich-backup-images.json"
 RUNTIME = REPO / "overlay-root/usr/local/lib/nas-backup-runtime.sh"
 NOW = 1_788_192_000  # 2026-09-01T04:00:00Z
 
@@ -141,6 +143,7 @@ class ImmichBackupTests(unittest.TestCase):
             "NAS_BACKUP_METRICS_FILE": str(self.metrics),
             "NAS_BACKUP_LOCK_FILE": str(self.lock),
             "NAS_BACKUP_RUNTIME_LIB": str(RUNTIME),
+            "NAS_BACKUP_IMAGE_PINS": str(PINS),
             "NAS_BACKUP_UNIQUE_TOKEN": "deadbeef",
             "DATE_BIN": str(self.fake_date),
             "DF_BIN": str(self.fake_df),
@@ -182,6 +185,13 @@ class ImmichBackupTests(unittest.TestCase):
     def invocations(self) -> list[str]:
         return self.podman_log.read_text().splitlines()
 
+    def test_invalid_image_pin_fails_before_invoking_podman(self) -> None:
+        pins = self.directory / "invalid-images.json"
+        pins.write_text(json.dumps({"restic": "docker.io/restic/restic:latest", "rclone": "bad"}))
+        result = self.invoke("run", NAS_BACKUP_IMAGE_PINS=str(pins))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.invocations(), [])
+
     def test_run_validates_then_backs_up_checks_and_mirrors(self) -> None:
         result = self.invoke("run")
 
@@ -195,7 +205,7 @@ class ImmichBackupTests(unittest.TestCase):
         self.assertIn("--cap-add=DAC_READ_SEARCH", calls[0])
         self.assertIn(f"--volume={self.source}/.zfs/snapshot/", calls[0])
         self.assertIn(":/source:ro", calls[0])
-        self.assertIn("restic:0.19.1@sha256", calls[0])
+        self.assertIn(json.loads(PINS.read_text())["restic"], calls[0])
         self.assertNotIn("--one-file-system", calls[0])
         self.assertIn(
             "snapshots --json --host=nas --path=/source --tag=immich",

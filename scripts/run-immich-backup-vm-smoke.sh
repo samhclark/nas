@@ -6,7 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly repo
 readonly local_image='nas/bootc:stable'
 readonly imported_image='localhost/nas/bootc:stable'
-readonly restic_image='docker.io/restic/restic:0.19.1@sha256:08916bcda4a4435f9d9828ebb4e91bb7ada3d2c8a53699788930e0ae1bd4fa67'
+readonly image_pins="${repo}/overlay-root/usr/share/nas/immich-backup-images.json"
+restic_image="$("${JQ_BIN:-jq}" -er '.restic' "${image_pins}")"
+readonly restic_image
+readonly restic_tagged="${restic_image%@*}"
 readonly container_cli="${CONTAINER_CLI:-podman}"
 readonly docker_cli="${DOCKER_BIN:-docker}"
 readonly skopeo_bin="${SKOPEO_BIN:-skopeo}"
@@ -70,8 +73,8 @@ if ! restic_archive_is_exact "${restic_archive}"; then
     printf 'Caching the pinned amd64 restic fixture from its public registry.\n'
     temporary_archive="${restic_archive}.tmp.$$"
     "${skopeo_bin}" copy --preserve-digests \
-        "docker://docker.io/restic/restic@${restic_digest}" \
-        "oci-archive:${temporary_archive}:docker.io/restic/restic:0.19.1"
+        "docker://${restic_tagged%:*}@${restic_digest}" \
+        "oci-archive:${temporary_archive}:${restic_tagged}"
     restic_archive_is_exact "${temporary_archive}" || die \
         "downloaded restic fixture does not match the pinned amd64/Linux image"
     /usr/bin/mv -f -- "${temporary_archive}" "${restic_archive}"
@@ -88,6 +91,7 @@ mkdir -p -- "${seed_dir}"
 
 "${qemu_img}" create -f raw "${scratch_disk}" 2G >"${run_dir}/scratch-create.log"
 "${docker_cli}" image inspect "${local_image}" >"${run_dir}/image-metadata.json"
+/usr/bin/cp -- "${image_pins}" "${seed_dir}/image-pins.json"
 /usr/bin/cp -- "${restic_archive}" "${seed_dir}/restic.oci.tar"
 /usr/bin/cp -- "${fixture}" "${seed_dir}/immich-backup-vm-smoke.sh"
 /usr/bin/cp -- "${repo}/tests/immich-backup-vm-storage.conf" \

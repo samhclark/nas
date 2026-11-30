@@ -15,6 +15,11 @@ and managed originals, profiles and database dumps. Generated thumbnails and
 encoded videos live on child datasets. Live PostgreSQL storage, queue state,
 model caches and bulk media are outside the backup.
 
+The restic and rclone image digests and the restic fixture config ID are
+maintained in `overlay-root/usr/share/nas/immich-backup-images.json`. The
+production runner and local smoke tests use this same image-owned data. The VM
+guest checks the checkout’s pin file against the copy installed in the bootc image.
+
 A pinned restic image runs in a short-lived, networkless libkrun guest. It
 mounts the staging snapshot read-only and the encrypted repository at
 `/var/lib/nas-backups/immich/restic` read-write. It receives the restic

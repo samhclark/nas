@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import json
 import unittest
 from pathlib import Path
 
@@ -192,14 +193,11 @@ class ImmichBackupSystemIntegrationTests(unittest.TestCase):
         runtime = (
             OVERLAY / "usr/local/lib/nas-backup-runtime.sh"
         ).read_text()
-        self.assertRegex(
-            runner,
-            r'RESTIC_IMAGE="docker\.io/restic/restic:0\.19\.1@sha256:[0-9a-f]{64}"',
-        )
-        self.assertRegex(
-            runner,
-            r'RCLONE_IMAGE="docker\.io/rclone/rclone:1\.74\.0@sha256:[0-9a-f]{64}"',
-        )
+        pins = json.loads((OVERLAY / "usr/share/nas/immich-backup-images.json").read_text())
+        for name in ("restic", "rclone"):
+            self.assertRegex(pins[name], rf"^docker\.io/{name}/{name}:[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{{64}}$")
+        self.assertRegex(pins["restic_config"], r"^sha256:[0-9a-f]{64}$")
+        self.assertIn("immich-backup-images.json", runner)
         for argument in (
             "--runtime=krun",
             "--annotation=krun.cpus=2",
