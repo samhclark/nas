@@ -24,6 +24,10 @@ production `container_file_t:s0` labels, and records would-be denials. Static
 storage-policy tests and the operator-run NAS gate retain responsibility for
 proving host enforcement; this fixture does not claim that boundary.
 
+The runner masks the installed fleet storage units at boot so the fixture owns
+the scratch pool and SELinux setup. The production backup command still runs
+its storage preparation helper directly.
+
 The fixture intentionally omits the host-VM TAP manifest. `init` must create
 and structurally check the repository before failing closed at the outbound
 boundary. `run` must then back up and validate the local recovery point before

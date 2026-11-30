@@ -98,6 +98,16 @@ mkdir -p -- "${seed_dir}"
     "${seed_dir}/storage.conf"
 /usr/bin/chmod 0555 "${seed_dir}/immich-backup-vm-smoke.sh"
 
+# Only the fixture prepares storage in this guest. Other boot-time storage
+# units can race its ZFS setup and SELinux policy transactions.
+storage_units="$("${container_cli}" run --rm --pull=never --network=none --read-only \
+    --entrypoint /usr/bin/cat "${imported_image}" /usr/share/nas/fleet/storage-units.list)"
+storage_masks=(--karg=systemd.mask=nas-prepare-immich-backup-storage.service)
+while IFS= read -r unit; do
+    [[ -z "${unit}" || "${unit}" == \#* ]] && continue
+    storage_masks+=("--karg=systemd.mask=${unit}")
+done <<<"${storage_units}"
+
 before_scratch_hash="$(sha256sum -- "${scratch_disk}")"
 set +e
 PATH="${repo}/scripts/bcvk-bin:${PATH}" \
@@ -108,6 +118,7 @@ PATH="${repo}/scripts/bcvk-bin:${PATH}" \
     --ro-bind "${seed_dir}:seed" \
     --mount-disk-file "${scratch_disk}:scratch" \
     --karg=selinux=1 --karg=enforcing=0 \
+    "${storage_masks[@]}" \
     --karg=systemd.mask=user@.service \
     --karg=systemd.mask=bootc-fetch-apply-updates.timer \
     --karg=systemd.mask=nas-backup-immich.timer \
