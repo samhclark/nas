@@ -166,10 +166,16 @@ RUN --mount=type=bind,from=zfs-rpms,source=/,target=/zfs-rpms \
         node-exporter \
         smartmontools \
         systemd-networkd \
-        tailscale \
         /zfs-rpms/*.noarch.rpm \
         /zfs-rpms/other/zfs-dracut-*.noarch.rpm \
         /zfs-rpms/*."${arch}".rpm; \
+    dnf5 --enable-repo=tailscale-stable install -y \
+        --from-repo=tailscale-stable tailscale; \
+    dnf5 repoquery --installed-from-repo=tailscale-stable \
+        --queryformat "%{name}\n" tailscale | grep -Fx tailscale; \
+    # Tailscale stable RPM signing key (pinned in the overlay). \
+    rpm -q --queryformat "%{RSAHEADER:pgpsig}\n" tailscale \
+        | grep -Fi "Key ID 458ca832957f5868"; \
     semodule --noreload --install \
         /usr/share/selinux/targeted/nas-krun-tun.cil; \
     mapfile -t image_assets < <( \
