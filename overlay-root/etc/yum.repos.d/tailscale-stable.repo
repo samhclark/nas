@@ -1,0 +1,10 @@
+[tailscale-stable]
+name=Tailscale stable
+baseurl=https://pkgs.tailscale.com/stable/fedora/$basearch
+enabled=0
+includepkgs=tailscale
+sslverify=1
+repo_gpgcheck=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-tailscale-stable
+skip_if_unavailable=0
