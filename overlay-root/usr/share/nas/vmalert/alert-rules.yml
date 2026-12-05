@@ -76,6 +76,26 @@ groups:
           summary: "immich health probe is broken"
           description: "VictoriaMetrics cannot scrape the blackbox exporter probe for Immich. This is a monitoring failure, not proof that Immich itself is down."
 
+  - name: egress-health
+    rules:
+      - alert: MullvadEgressNotReady
+        expr: absent(nas_egress_mullvad_ready) or nas_egress_mullvad_ready == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mullvad post-quantum egress is not ready"
+          description: "The current-boot Mullvad readiness marker is missing or cleared. Selected media-automation guests fail closed and cannot reach the public Internet. Check nas-egress-mullvad.service and the host WireGuard journal."
+
+      - alert: MullvadHandshakeStale
+        expr: absent(nas_egress_mullvad_handshake_age_seconds) or nas_egress_mullvad_handshake_age_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mullvad WireGuard handshake is stale"
+          description: "The wg-arr tunnel has not completed a handshake in over 5 minutes. The readiness service rebuilds the tunnel when the handshake exceeds 4 minutes, so this indicates a reconnect loop or missing interface."
+
   - name: filesystem-health
     rules:
       - alert: ImmichBackupVarCapacityLow

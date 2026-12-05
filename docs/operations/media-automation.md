@@ -61,6 +61,33 @@ fallback even if an existing connection is rerouted after WireGuard disappears. 
 handshake and checks of the interface, routes, chains, and selected rules.
 Verify guest connectivity and the egress boundary after deployment.
 
+## Monitoring
+
+The provisioned **Mullvad Egress (PQC)** dashboard and the
+`mullvad-egress-metrics.timer` expose the tunnel without adding a privileged
+collector inside the WireGuard service:
+
+- `nas_egress_mullvad_ready` is `1` only while
+  `/run/nas-egress/mullvad/ready` carries the current boot ID, which proves the
+  post-quantum upgrade and the generated interface, route, and nftables checks
+  passed. It clears on failure, shutdown, or reboot.
+- `nas_egress_mullvad_interface_up` reports whether the host `wg-arr` interface
+  exists. Presence alone is not evidence of a working tunnel.
+- `nas_egress_mullvad_handshake_age_seconds` and
+  `nas_egress_mullvad_handshake_timestamp_seconds` come from
+  `wg show wg-arr latest-handshakes`.
+- Download and upload throughput use the host node-exporter `netdev` counters
+  for `wg-arr` (`node_network_receive_bytes_total` and
+  `node_network_transmit_bytes_total`). They are aggregate for the selected
+  guests, not per service.
+
+`MullvadEgressNotReady` is critical after five minutes without current-boot
+readiness. `MullvadHandshakeStale` warns after five minutes above 300 seconds;
+the readiness service already rebuilds the tunnel above 240 seconds, so this
+indicates a reconnect loop or missing interface. Host WireGuard and readiness
+logs remain in the host journal and are not part of the VictoriaLogs
+application pipeline.
+
 ## Exact initial application configuration
 
 Configure these paths and endpoints after the services are deployed and their

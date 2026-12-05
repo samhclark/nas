@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Mullvad egress readiness and handshake metrics every 30 seconds
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+RandomizedDelaySec=5s
+
+[Install]
+WantedBy=timers.target

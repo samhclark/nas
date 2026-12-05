@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Mullvad post-quantum egress readiness and handshake metrics
+Documentation=man:wg(8) man:ip-link(8)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mullvad-egress-metrics.sh
+User=root
+StandardOutput=journal
+StandardError=journal
+RemainAfterExit=no

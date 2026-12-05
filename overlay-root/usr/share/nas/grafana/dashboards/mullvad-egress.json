@@ -1,0 +1,224 @@
+{
+  "uid": "mullvad-egress",
+  "id": null,
+  "title": "Mullvad Egress (PQC)",
+  "description": "Mullvad post-quantum WireGuard egress readiness and traffic. Readiness comes from the current-boot readiness marker published by nas-egress-mullvad.service; traffic comes from host node_exporter netdev counters for wg-arr.",
+  "tags": ["mullvad", "wireguard", "egress", "network"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "title": "Tunnel Status",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "title": "PQC Egress Ready",
+      "description": "1 only after the post-quantum tunnel upgrade, interface, routes, and nftables checks pass for the current boot. The marker is cleared on failure and reboot.",
+      "type": "stat",
+      "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "" },
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 1 },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "READY", "color": "green" }, "0": { "text": "NOT READY", "color": "red" } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "red" },
+              { "value": 1, "color": "green" }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "nas_egress_mullvad_ready or on() vector(0)",
+          "legendFormat": "PQC egress",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "WireGuard Interface",
+      "description": "1 when the host wg-arr interface exists. Presence does not prove a working post-quantum tunnel; use PQC Egress Ready for that.",
+      "type": "stat",
+      "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "" },
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 1 },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "PRESENT", "color": "green" }, "0": { "text": "MISSING", "color": "red" } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "red" },
+              { "value": 1, "color": "green" }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "nas_egress_mullvad_interface_up or on() vector(0)",
+          "legendFormat": "wg-arr",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Handshake Age",
+      "description": "Seconds since the latest WireGuard handshake. The readiness service rebuilds the tunnel when the handshake is older than four minutes, so sustained values near or above 240 seconds are unhealthy.",
+      "type": "stat",
+      "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "" },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 1 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 120, "color": "yellow" },
+              { "value": 240, "color": "red" }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "nas_egress_mullvad_handshake_age_seconds",
+          "legendFormat": "Handshake age",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Traffic",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "title": "Download Throughput",
+      "description": "Bits per second received on wg-arr. Only the Mullvad-selected media-automation guests are policy-routed through this interface, so these counters are effectively their aggregate egress download traffic.",
+      "type": "timeseries",
+      "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_network_receive_bytes_total{job=\"node\",device=\"wg-arr\"}[$__rate_interval]) * 8",
+          "legendFormat": "Receive (download)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Upload Throughput",
+      "description": "Bits per second transmitted on wg-arr. Counters are aggregate for every Mullvad-selected media-automation guest.",
+      "type": "timeseries",
+      "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_network_transmit_bytes_total{job=\"node\",device=\"wg-arr\"}[$__rate_interval]) * 8",
+          "legendFormat": "Transmit (upload)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Readiness semantics",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "collapsed": false
+    },
+    {
+      "title": "How to read this dashboard",
+      "type": "text",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 15 },
+      "options": {
+        "mode": "markdown",
+        "content": "**Readiness.** `nas_egress_mullvad_ready` is `1` only when `/run/nas-egress/mullvad/ready` contains the current boot ID. `nas-egress-mullvad.service` publishes that marker after the Classic McEliece + ML-KEM-1024 tunnel upgrade and the interface, route, and nftables checks pass. It clears the marker on failure, shutdown, or reboot.\n\n**Interface presence is not health.** A `wg-arr` device can exist while the tunnel is unready; rely on the PQC readiness stat and handshake age instead.\n\n**Traffic.** The host `netdev` collector exposes only aggregate `wg-arr` counters. The selected guests are Sonarr, Radarr, Prowlarr, SABnzbd, and Bazarr, so download/upload activity follows media automation use. Per-guest accounting would require nftables counters and is not collected.\n\n**Logs.** Host WireGuard and readiness logs are in the host journal (`journalctl -u nas-egress-mullvad.service`); they are not part of the VictoriaLogs application pipeline."
+      }
+    }
+  ]
+}
