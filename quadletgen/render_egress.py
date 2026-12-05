@@ -6,6 +6,9 @@ from .headers import generated_header
 from .model import Fleet, MullvadEgress
 
 
+MULLVAD_API_ADDRESS = "10.64.0.1"
+
+
 def mullvad_readiness_script(fleet: Fleet) -> str:
     """Render the current-boot readiness boundary for the Mullvad link."""
     if fleet.egress is None:
@@ -30,6 +33,9 @@ READY_TEMP="${{READY_FILE}}.tmp"
 INTERFACE={egress.interface}
 ADDRESS={egress.address}
 ROUTE_TABLE={egress.route_table}
+PEER={egress.peer_public_key}
+ENDPOINT={egress.endpoint_address}:{egress.endpoint_port}
+API_ADDRESS={MULLVAD_API_ADDRESS}
 MAGICDNS=100.100.100.100
 SELECTED_TAPS=({selected_taps})
 SELECTED_GUESTS=({selected_guests})
@@ -41,6 +47,45 @@ clear_readiness() {{
 
 trap 'clear_readiness' ERR
 trap 'clear_readiness; exit 1' HUP INT TERM
+
+latest_handshake() {{
+    local peer timestamp
+    read -r peer timestamp <<<"$(/usr/bin/wg show "$INTERFACE" latest-handshakes)"
+    [[ "$peer" == "$PEER" && "$timestamp" =~ ^[0-9]+$ ]] || return 1
+    printf '%s\\n' "$timestamp"
+}}
+
+connect_tunnel() {{
+    clear_readiness
+    /usr/bin/ip link add dev "$INTERFACE" type wireguard
+    /usr/bin/wg set "$INTERFACE" private-key "$CREDENTIALS_DIRECTORY/mullvad-key" \\
+        fwmark "$ROUTE_TABLE" peer "$PEER" endpoint "$ENDPOINT" allowed-ips "$API_ADDRESS/32"
+    /usr/bin/ip -4 address add "$ADDRESS" dev "$INTERFACE"
+    /usr/bin/ip link set dev "$INTERFACE" addrgenmode none up
+
+    # The registered key can reach only the relay's in-tunnel upgrade API.
+    /usr/bin/ip -4 route add "$API_ADDRESS/32" dev "$INTERFACE"
+    /usr/bin/mullvad-upgrade-tunnel -wg-interface "$INTERFACE" -kem cme-mlkem \\
+        -api-address "$API_ADDRESS:1337"
+    # A fresh connection verifies the upgraded tunnel even if it already handshook.
+    /usr/bin/timeout 30 /bin/bash -c 'exec 3<>"/dev/tcp/$1/1337"' _ "$API_ADDRESS"
+    /usr/bin/ip -4 route del "$API_ADDRESS/32" dev "$INTERFACE"
+    /usr/bin/wg set "$INTERFACE" peer "$PEER" allowed-ips 0.0.0.0/0 persistent-keepalive 25
+    /usr/bin/ip -4 route add default dev "$INTERFACE" table "$ROUTE_TABLE"
+    echo "nas-egress-mullvad: post-quantum WireGuard tunnel verified"
+}}
+
+monitor_tunnel() {{
+    local handshake
+    /usr/bin/systemd-notify --ready
+    while sleep 30; do
+        handshake=$(latest_handshake)
+        if (( $(date +%s) - handshake > 240 )); then
+            echo "nas-egress-mullvad: WireGuard handshake is stale, reconnecting" >&2
+            return 1
+        fi
+    done
+}}
 
 interface_policy_ready() {{
     /usr/bin/ip -4 -o address show dev "${{INTERFACE}}" \\
@@ -57,6 +102,7 @@ interface_policy_ready() {{
     nat_rules=$(/usr/bin/nft list chain ip nas_krun_nat postrouting) || return 1
     forward_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${{forward_rules}}") || return 1
     nat_rules=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"${{nat_rules}}") || return 1
+    grep -Fxq "oifname \\\"${{INTERFACE}}\\\" ip daddr ${{API_ADDRESS}} drop" <<<"${{forward_rules}}" || return 1
     for index in "${{!SELECTED_TAPS[@]}}"; do
         tap="${{SELECTED_TAPS[$index]}}"
         guest="${{SELECTED_GUESTS[$index]}}"
@@ -73,7 +119,7 @@ publish_readiness() {{
     install -d -o root -g root -m 0755 "${{READY_DIR}}"
     # A marker from an earlier boot must never authorize a selected guest.
     clear_readiness
-    echo "nas-egress-mullvad: waiting up to ${{MAX_WAIT_SECONDS}} seconds for interface/policy readiness (not a WireGuard handshake)"
+    echo "nas-egress-mullvad: waiting up to ${{MAX_WAIT_SECONDS}} seconds for interface and policy readiness"
 
     deadline=$((SECONDS + MAX_WAIT_SECONDS))
     while (( SECONDS < deadline )); do
@@ -83,33 +129,42 @@ publish_readiness() {{
             chown root:root "${{READY_TEMP}}"
             chmod 0644 "${{READY_TEMP}}"
             mv -f "${{READY_TEMP}}" "${{READY_FILE}}"
-            echo "nas-egress-mullvad: interface/policy readiness published for this boot; this proves interface/policy readiness, not a WireGuard handshake"
-            trap - ERR HUP INT TERM
-            exit 0
+            echo "nas-egress-mullvad: interface and policy readiness published for this boot"
+            return 0
         fi
         sleep 1
     done
 
-    echo "nas-egress-mullvad: interface/policy readiness was not established within ${{MAX_WAIT_SECONDS}} seconds; this does not test a WireGuard handshake" >&2
+    echo "nas-egress-mullvad: interface and policy readiness timed out" >&2
     return 1
 }}
 
 case "${{1:-}}" in
+    connect)
+        connect_tunnel
+        ;;
     publish)
         publish_readiness
         ;;
+    run)
+        publish_readiness
+        monitor_tunnel
+        ;;
     clear)
         clear_readiness
+        if /usr/bin/ip link show dev "$INTERFACE" >/dev/null 2>&1; then
+            /usr/bin/ip link delete dev "$INTERFACE"
+        fi
         ;;
     *)
-        echo "usage: $0 publish|clear" >&2
+        echo "usage: $0 connect|publish|run|clear" >&2
         exit 2
         ;;
 esac
 '''
 
 
-def mullvad_readiness_unit() -> str:
+def mullvad_readiness_unit(egress: MullvadEgress) -> str:
     """Render the system-level current-boot egress readiness unit."""
     dependencies = (
         "sops-distribute-secrets.service systemd-networkd.service "
@@ -119,19 +174,23 @@ def mullvad_readiness_unit() -> str:
         [
             generated_header("_fleet.toml"),
             "[Unit]",
-            "Description=Publish current-boot readiness for Mullvad egress",
+            "Description=Establish post-quantum Mullvad egress",
             f"Requires={dependencies}",
             f"BindsTo={dependencies}",
             f"After={dependencies}",
+            f"PartOf={dependencies}",
             "",
             "[Service]",
-            "Type=oneshot",
-            "ExecStart=/usr/local/bin/nas-egress-mullvad-readiness.sh publish",
-            "ExecStop=/usr/local/bin/nas-egress-mullvad-readiness.sh clear",
-            "RemainAfterExit=yes",
-            # Leave headroom for the helper's bounded 60-second probe loop and
-            # final atomic marker write.
-            "TimeoutStartSec=75",
+            "Type=notify",
+            "NotifyAccess=all",
+            f"LoadCredential=mullvad-key:/run/nas-secrets/mullvad/{egress.secret_name}",
+            "Environment=NO_PROXY=*",
+            "ExecStartPre=/usr/local/bin/nas-egress-mullvad-readiness.sh connect",
+            "ExecStart=/usr/local/bin/nas-egress-mullvad-readiness.sh run",
+            "ExecStopPost=/usr/local/bin/nas-egress-mullvad-readiness.sh clear",
+            "Restart=on-failure",
+            "RestartSec=15",
+            "TimeoutStartSec=120",
             "",
             "[Install]",
             "WantedBy=multi-user.target",

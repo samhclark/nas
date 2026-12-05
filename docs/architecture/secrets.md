@@ -63,19 +63,10 @@ for the backup-specific isolation and recovery contract.
 The authored media-automation design declares the encrypted top-level SOPS key
 `mullvad-private-key`. It is distributed to the root-owned runtime path
 `/run/nas-secrets/mullvad/mullvad-private-key` with the same protected file
-boundary as other runtime secrets. A generated systemd-networkd drop-in loads
-that path as the credential named
-`network.wireguard.private.70-wg-arr`; the generated `70-wg-arr.netdev` refers
-to the credential rather than containing private key material.
-
-This is a host-network secret, not a container secret. The Arr containers do
-not receive the Mullvad private key and cannot configure `wg-arr`. Their
-selected egress is authorized only after the host WireGuard interface and its
-generated nftables policy are ready. The media-automation services are deployed
-and operational. This secret contract does not itself claim that networkd
-successfully loaded the credential, that Mullvad completed a handshake, or that
-a guest's public traffic reached the provider; those remain separate egress
-checks.
+boundary as other runtime secrets. The generated `nas-egress-mullvad.service`
+loads it as the `mullvad-key` systemd credential. The egress unit uses the
+registered key to bootstrap the relay connection. The ephemeral private key
+and negotiated preshared key are held in the running WireGuard interface.
 
 ## Why runtime files instead of rootless Podman secrets
 

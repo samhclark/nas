@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .headers import generated_header
 from .model import Fleet, HostVmTap, MullvadEgress, Service
+from .render_egress import MULLVAD_API_ADDRESS
 
 
 NetworkTap = Service | HostVmTap
@@ -86,38 +87,14 @@ def networkd_network(tap: NetworkTap, fleet: Fleet) -> str:
     return "\n".join(lines) + "\n"
 
 
-def wireguard_netdev(egress: MullvadEgress) -> str:
-    """Render the host WireGuard device for the fixed fleet egress."""
-    return f"""{fleet_header("_fleet.toml")}
-[NetDev]
-Name={egress.interface}
-Kind=wireguard
-
-[WireGuard]
-PrivateKey=@network.wireguard.private.70-{egress.interface}
-FirewallMark={egress.route_table}
-RouteTable={egress.route_table}
-
-[WireGuardPeer]
-PublicKey={egress.peer_public_key}
-Endpoint={egress.endpoint_address}:{egress.endpoint_port}
-AllowedIPs=0.0.0.0/0
-"""
-
-
 def wireguard_network(egress: MullvadEgress) -> str:
-    """Render the address-only networkd configuration for wg-arr."""
+    """Leave the WireGuard link under the Mullvad egress unit's control."""
     return f"""{fleet_header("_fleet.toml")}
 [Match]
 Name={egress.interface}
 
 [Link]
-RequiredForOnline=no
-
-[Network]
-Address={egress.address}
-LinkLocalAddressing=no
-IPv6AcceptRA=no
+Unmanaged=yes
 """
 
 
@@ -134,7 +111,7 @@ Scope=link
 
 
 def networkmanager_policy(fleet: Fleet) -> str:
-    """Keep networkd-owned interfaces unmanaged by NetworkManager."""
+    """Keep fleet interfaces unmanaged by NetworkManager."""
     interfaces = ["krun-*"]
     if fleet.egress is not None:
         interfaces.append(fleet.egress.interface)
@@ -188,6 +165,10 @@ def nft_filter(fleet: Fleet) -> str:
             )
         lines.append(f'    iifname "{service.tap_name}" drop')
     lines += ["}", "", "chain nas_krun_forward {"]
+    if fleet.egress is not None:
+        lines.append(
+            f'    oifname "{fleet.egress.interface}" ip daddr {MULLVAD_API_ADDRESS} drop'
+        )
     for service in taps:
         lines.append(
             f'    iifname "{service.tap_name}" ip saddr != '
@@ -283,29 +264,14 @@ def networkd_dependencies(fleet: Fleet) -> str:
         f"ensure-nas-{service.host.slug}-account.service"
         for service in fleet.services
     ]
-    after = list(account_units)
-    requires = []
-    if fleet.egress is not None:
-        after.append("sops-distribute-secrets.service")
-        requires.append("sops-distribute-secrets.service")
     lines = [
         fleet_header("networkd TAP and WireGuard dependencies"),
         "[Unit]",
-        f"After={' '.join(after)}",
-    ]
-    if requires:
-        lines.append(f"Requires={' '.join(requires)}")
-    lines += [
+        f"After={' '.join(account_units)}",
         "Wants=nas-krun-network-policy.service",
     ]
     if fleet.egress is not None:
-        lines += [
-            "",
-            "[Service]",
-            "LoadCredential="
-            f"network.wireguard.private.70-{fleet.egress.interface}:"
-            f"/run/nas-secrets/mullvad/{fleet.egress.secret_name}",
-        ]
+        lines.append("Wants=nas-egress-mullvad.service")
     lines.append("")
     return "\n".join(lines)
 

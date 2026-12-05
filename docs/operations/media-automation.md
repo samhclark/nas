@@ -43,9 +43,9 @@ use the `*.krun` endpoints below so it stays on the declared inter-TAP edges.
 `wg-arr` is a root-managed host WireGuard interface generated from the typed
 `[egress.mullvad]` declaration in `quadlets/_fleet.toml`. That declaration is
 the sole authored source for the Mullvad multihop endpoint. The private key
-comes from the encrypted SOPS key `mullvad-private-key` and is loaded into
-systemd-networkd with a systemd credential. Generated networkd files are
-runtime artifacts, not a second configuration source.
+comes from the encrypted SOPS key `mullvad-private-key`.
+`nas-egress-mullvad.service` loads it as a systemd credential and runs
+Mullvad's post-quantum tunnel upgrade before enabling guest egress.
 
 The selected services use `wg-arr` for non-DNS Internet traffic. Their only
 DNS server is Tailscale MagicDNS at `100.100.100.100`. The Tailnet is
@@ -57,10 +57,9 @@ The generated host policy allows selected guests to send DNS to
 `100.100.100.100` only through `tailscale0`; all other traffic must leave
 through `wg-arr`, and guest-specific established-traffic and final drops block
 fallback even if an existing connection is rerouted after WireGuard disappears. The
-`nas-egress-mullvad.service` readiness marker proves only that the interface,
-routes, chains, and selected rules are present for the current boot. A
-successful handshake and leak test still require operator validation after
-deployment.
+`nas-egress-mullvad.service` publishes readiness after a post-quantum
+handshake and checks of the interface, routes, chains, and selected rules.
+Verify guest connectivity and the egress boundary after deployment.
 
 ## Exact initial application configuration
 
@@ -171,8 +170,9 @@ revision `fc0eeb9` in this runbook and its companion scripts.
 1. Confirm `sops-distribute-secrets.service`, `systemd-networkd`,
    `nftables`, `tailscaled`, `nas-egress-mullvad.service`, and the relevant
    `nas-prepare-*-storage.service` units are healthy.
-2. Confirm `wg-arr` has `10.72.38.9/32`, the `51820` default route, and a
-   recent WireGuard handshake. The readiness marker alone is insufficient.
+2. Confirm `wg-arr` has `10.72.38.9/32` and the `51820` default route.
+   `sudo env WG_HIDE_KEYS=always wg show wg-arr` should show
+   `preshared key: (hidden)` and a recent handshake.
 3. From each selected guest, verify MagicDNS resolution and a public egress
    address; verify DNS never uses a Comcast resolver and that the public
    address is Mullvad. Also test that withdrawing `wg-arr` causes public

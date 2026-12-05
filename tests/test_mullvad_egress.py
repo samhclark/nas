@@ -95,13 +95,15 @@ class MullvadEgressTests(unittest.TestCase):
             REPO / "overlay-root/usr/share/nas/secrets/secrets.sops.yaml",
         )
 
-    def test_renders_host_wireguard_and_networkd_dependency_contract(self):
+    def test_renders_host_wireguard_ownership_and_credential(self):
         fleet = current_fleet()
         artifacts = {
             artifact.path: artifact.content for artifact in compile_fleet(fleet)
         }
-        netdev = artifacts[Path("usr/lib/systemd/network/70-wg-arr.netdev")]
+        self.assertNotIn(Path("usr/lib/systemd/network/70-wg-arr.netdev"), artifacts)
         network = artifacts[Path("usr/lib/systemd/network/70-wg-arr.network")]
+        script = artifacts[Path("usr/local/bin/nas-egress-mullvad-readiness.sh")]
+        unit = artifacts[Path("etc/systemd/system/nas-egress-mullvad.service")]
         dropin = artifacts[
             Path(
                 "etc/systemd/system/systemd-networkd.service.d/"
@@ -112,31 +114,20 @@ class MullvadEgressTests(unittest.TestCase):
             Path("etc/NetworkManager/conf.d/90-nas-krun-taps.conf")
         ]
 
-        self.assertIn("Name=wg-arr\nKind=wireguard", netdev)
+        self.assertIn("ROUTE_TABLE=51820", script)
         self.assertIn(
-            "PrivateKey=@network.wireguard.private.70-wg-arr",
-            netdev,
+            "PEER=xpZ3ZDEukbqKQvdHwaqKMUhsYhcYD3uLPUh1ACsVr1s=",
+            script,
         )
-        self.assertNotIn("PrivateKeyFile=", netdev)
-        self.assertIn("FirewallMark=51820", netdev)
-        self.assertIn("RouteTable=51820", netdev)
+        self.assertIn("ENDPOINT=23.144.160.86:3094", script)
+        self.assertIn("ADDRESS=10.72.38.9/32", script)
+        self.assertIn("Name=wg-arr\n\n[Link]\nUnmanaged=yes", network)
+        self.assertNotIn("LoadCredential=", dropin)
+        self.assertIn("Wants=nas-egress-mullvad.service", dropin)
         self.assertIn(
-            "PublicKey=xpZ3ZDEukbqKQvdHwaqKMUhsYhcYD3uLPUh1ACsVr1s=",
-            netdev,
-        )
-        self.assertIn("Endpoint=23.144.160.86:3094", netdev)
-        self.assertIn("AllowedIPs=0.0.0.0/0", netdev)
-        self.assertIn("Name=wg-arr\n\n[Link]\nRequiredForOnline=no", network)
-        self.assertIn("Address=10.72.38.9/32", network)
-        self.assertIn("LinkLocalAddressing=no", network)
-        self.assertIn("IPv6AcceptRA=no", network)
-        self.assertNotIn("DNS=", network)
-        self.assertIn("Requires=sops-distribute-secrets.service", dropin)
-        self.assertIn("sops-distribute-secrets.service", dropin.split("After=", 1)[1])
-        self.assertIn(
-            "LoadCredential=network.wireguard.private.70-wg-arr:"
+            "LoadCredential=mullvad-key:"
             "/run/nas-secrets/mullvad/mullvad-private-key",
-            dropin,
+            unit,
         )
         self.assertIn(
             "unmanaged-devices=interface-name:krun-*;interface-name:wg-arr",
@@ -156,11 +147,15 @@ class MullvadEgressTests(unittest.TestCase):
         ]
 
         self.assertIn(
-            "ExecStart=/usr/local/bin/nas-egress-mullvad-readiness.sh publish",
+            "ExecStartPre=/usr/local/bin/nas-egress-mullvad-readiness.sh connect",
             unit,
         )
         self.assertIn(
-            "ExecStop=/usr/local/bin/nas-egress-mullvad-readiness.sh clear",
+            "ExecStart=/usr/local/bin/nas-egress-mullvad-readiness.sh run",
+            unit,
+        )
+        self.assertIn(
+            "ExecStopPost=/usr/local/bin/nas-egress-mullvad-readiness.sh clear",
             unit,
         )
         for dependency in (
@@ -172,6 +167,31 @@ class MullvadEgressTests(unittest.TestCase):
             self.assertIn(dependency, unit)
         self.assertIn("nas-egress-mullvad.service", manifest)
 
+    def test_connect_routes_only_after_upgraded_tunnel_responds(self):
+        artifacts = {a.path: a.content for a in compile_fleet(current_fleet())}
+        script = artifacts[Path("usr/local/bin/nas-egress-mullvad-readiness.sh")]
+        with tempfile.TemporaryDirectory() as name:
+            script = script.replace("/run/nas-egress/mullvad", name)
+            script = script.replace("/usr/bin/ip", "echo ip")
+            script = script.replace("/usr/bin/wg", "true")
+            script = script.replace("/usr/bin/mullvad-upgrade-tunnel", "echo upgrade")
+            script = script.replace("/usr/bin/timeout", "probe")
+            for status in (0, 1):
+                with self.subTest(status=status):
+                    stub = f'probe() {{ echo "probe $*"; return {status}; }}'
+                    result = subprocess.run(
+                        ["bash", "-c", stub + "\n" + script, "_", "connect"],
+                        env={**os.environ, "CREDENTIALS_DIRECTORY": name},
+                        capture_output=True, text=True, timeout=5,
+                    )
+                    self.assertEqual(result.returncode, status, result.stderr)
+                    output = result.stdout
+                    self.assertLess(output.index("upgrade "), output.index("probe "))
+                    self.assertIn("/dev/tcp/$1/1337", output)
+                    self.assertEqual("route add default" in output, status == 0)
+                    if status == 0:
+                        self.assertLess(output.index("probe "), output.index("route add default"))
+
     def test_readiness_requires_every_probe_and_exact_rule(self):
         fleet = current_fleet()
         artifacts = {a.path: a.content for a in compile_fleet(fleet)}
@@ -181,7 +201,9 @@ class MullvadEgressTests(unittest.TestCase):
         selected = [s for s in fleet.services if s.krun.egress == "mullvad"]
         first = selected[0]
         # nft prints rule lines with indentation; keep the generated policy as input.
-        forward_rules = [
+        api_drop = '    oifname "wg-arr" ip daddr 10.64.0.1 drop'
+        self.assertIn(api_drop, forward)
+        forward_rules = [api_drop] + [
             line for line in forward
             if f'iifname "{first.tap_name}" ip saddr {first.tap_guest.ip}' in line
             and "ct state" not in line
@@ -192,7 +214,7 @@ class MullvadEgressTests(unittest.TestCase):
             if f"ip saddr {first.tap_guest.ip} ip daddr" in line
             and "100.100.100.100" in line
         ]
-        self.assertEqual(len(forward_rules), 4)
+        self.assertEqual(len(forward_rules), 5)
         self.assertEqual(len(nat_rules), 2)
         with tempfile.TemporaryDirectory() as name:
             directory = Path(name)
@@ -605,8 +627,7 @@ cat "$DATA/$key"
         self.assertIn('oifname "wg-test" masquerade', nat)
         self.assertNotIn('oifname "wg-arr" masquerade', nat)
         self.assertIn('INTERFACE=wg-test', readiness)
-        netdev = artifacts[Path('usr/lib/systemd/network/70-wg-arr.netdev')]
-        self.assertIn('FirewallMark=54321\nRouteTable=54321\n', netdev)
+        self.assertIn('ROUTE_TABLE=54321\n', readiness)
 
     def test_only_mullvad_tap_services_get_the_egress_wait(self):
         with tempfile.TemporaryDirectory(dir=REPO) as directory_name:

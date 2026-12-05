@@ -3,8 +3,6 @@ version: 1.6.0
 
 storage:
   links:
-    - path: /etc/systemd/network/70-wg-arr.netdev
-      target: /dev/null
     - path: /etc/systemd/system/multi-user.target.wants/nas-vm-smoke.service
       target: /etc/systemd/system/nas-vm-smoke.service
   files:

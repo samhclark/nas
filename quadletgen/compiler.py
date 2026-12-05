@@ -15,7 +15,6 @@ from .render_network import (
     networkd_netdev,
     networkd_network,
     tailscale_network,
-    wireguard_netdev,
     wireguard_network,
     nft_filter,
     nft_nat,
@@ -235,10 +234,6 @@ def compile_fleet(fleet: Fleet) -> tuple[Artifact, ...]:
                 tailscale_network(),
             ),
             Artifact(
-                Path("usr/lib/systemd/network/70-wg-arr.netdev"),
-                wireguard_netdev(fleet.egress),
-            ),
-            Artifact(
                 Path("usr/lib/systemd/network/70-wg-arr.network"),
                 wireguard_network(fleet.egress),
             ),
@@ -249,7 +244,7 @@ def compile_fleet(fleet: Fleet) -> tuple[Artifact, ...]:
             ),
             Artifact(
                 Path("etc/systemd/system/nas-egress-mullvad.service"),
-                mullvad_readiness_unit(),
+                mullvad_readiness_unit(fleet.egress),
             ),
         ]
     paths = [artifact.path for artifact in artifacts]

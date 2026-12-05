@@ -3,9 +3,4 @@
 Name=wg-arr
 
 [Link]
-RequiredForOnline=no
-
-[Network]
-Address=10.72.38.9/32
-LinkLocalAddressing=no
-IPv6AcceptRA=no
+Unmanaged=yes

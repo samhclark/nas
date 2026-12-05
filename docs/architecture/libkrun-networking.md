@@ -53,10 +53,9 @@ TAP-exclusion, and outbound-NAT policy, with ownership fixed to root. Host-VM
 TAPs remain outside rootless account manifests, user managers, peer hostnames,
 and endpoint-consumer policy.
 
-NetworkManager ignores both `krun-*` and `wg-arr`; systemd-networkd owns those
-generated interfaces. The host-side Mullvad interface is the separate,
-generated `wg-arr` WireGuard device; it is not a TAP and is not placed inside
-any guest.
+NetworkManager ignores both `krun-*` and `wg-arr`. systemd-networkd owns the
+generated TAPs, and `nas-egress-mullvad.service` owns the host's `wg-arr`
+WireGuard device.
 
 ## Mullvad-selected services
 
@@ -64,12 +63,14 @@ Each selected service opts in with `egress = "mullvad"` under `[krun]` in
 its [Quadlet source](../../quadlets/). The [media automation runbook](../operations/media-automation.md)
 lists application endpoints and their consumers.
 
-The host creates `wg-arr` from the typed `[egress.mullvad]` declaration. It uses
-the declared address, peer public key, and endpoint. The compiler emits
-`AllowedIPs=0.0.0.0/0` and uses the declared route table as the firewall mark. The private key is supplied
-to systemd-networkd through a `LoadCredential=` drop-in from
-`/run/nas-secrets/mullvad/mullvad-private-key`; the encrypted SOPS value is not
-embedded in the network unit or in a container.
+The egress unit creates `wg-arr` from the typed `[egress.mullvad]` declaration
+and reads the registered WireGuard private key from a systemd credential.
+The registered key can reach only Mullvad's in-tunnel upgrade API at
+`10.64.0.1:1337`, which is reserved for host traffic. Mullvad's
+`mullvad-upgrade-tunnel` negotiates a preshared key with Classic McEliece and
+ML-KEM-1024 and installs an ephemeral WireGuard key. The unit adds the guest
+default route after the first handshake with the upgraded key.
+[Mullvad's WireGuard PQ guide](https://mullvad.net/en/help/quantum-resistant-tunnels-with-wireguard)
 
 Selected guests use policy routing for their public traffic and have explicit
 nftables rules for two destinations:
@@ -83,10 +84,10 @@ fleet-wide conntrack acceptance rule, followed by an explicit final drop for
 new traffic. If the WireGuard route, Tailscale route, interface, NAT rule, or
 required policy chain disappears, neither a new nor an already-established
 guest connection can fall through to the ordinary Comcast/WAN path. The generated
-readiness unit publishes `/run/nas-egress/mullvad/ready` only after the
-interface, routes, nftables chains, and selected-service rules are present.
-That readiness check intentionally does not prove a WireGuard handshake or
-successful Internet egress; those remain deployment checks.
+readiness unit publishes `/run/nas-egress/mullvad/ready` after the post-quantum
+handshake and the interface, route, and nftables checks. It uses keepalives
+and rebuilds the tunnel when the last handshake is more than four minutes
+old. A deployment check confirms public Internet egress from the guests.
 
 The DNS boundary is deliberate: guests are configured only with the Tailscale
 MagicDNS address `100.100.100.100`. The Tailnet is configured to override

@@ -84,6 +84,7 @@ chain nas_krun_input {
 }
 
 chain nas_krun_forward {
+    oifname "wg-arr" ip daddr 10.64.0.1 drop
     iifname "krun-51110" ip saddr != 10.253.1.2 drop
     oifname "krun-51110" ip daddr != 10.253.1.2 drop
     iifname "krun-51120" ip saddr != 10.253.2.2 drop

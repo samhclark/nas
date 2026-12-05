@@ -80,6 +80,27 @@ RUN /bin/bash -c 'set -euo pipefail; \
 
 #####
 #
+#  Build Mullvad's WireGuard post-quantum upgrade helper
+#
+#####
+FROM quay.io/fedora/fedora:44 AS mullvad-builder
+
+# Pin the upstream source with ML-KEM support and vendored dependencies.
+ADD https://codeload.github.com/mullvad/wgephemeralpeer/tar.gz/1c88fc427873a589186318eddb953ed9b2bacd61 \
+    /tmp/wgephemeralpeer.tar.gz
+RUN dnf install -y --setopt=install_weak_deps=False golang tar gzip
+RUN /bin/bash -c 'set -euo pipefail; \
+    echo "123535639ed8f3b060a5145d139ead7ac7e520a533e0fc91bbb96b4e6e380df0  /tmp/wgephemeralpeer.tar.gz" \
+        | sha256sum --check --strict; \
+    mkdir -p /tmp/wgephemeralpeer /out; \
+    tar -xzf /tmp/wgephemeralpeer.tar.gz -C /tmp/wgephemeralpeer --strip-components=1; \
+    cd /tmp/wgephemeralpeer; \
+    CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off go build -mod=vendor -buildvcs=false -trimpath \
+        -ldflags "-X main.VERSION=1c88fc427873a589186318eddb953ed9b2bacd61" \
+        -o /out/mullvad-upgrade-tunnel ./cmd/mullvad-upgrade-tunnel'
+
+#####
+#
 #  Stage 2: Pull SOPS binary
 #
 #####
@@ -133,6 +154,8 @@ LABEL nas.bootc.kernel-version="${KERNEL_VERSION}"
 RUN rm /usr/local
 COPY overlay-root/ /
 COPY --from=sops /usr/local/bin/sops /usr/local/bin/sops
+COPY --from=mullvad-builder /out/mullvad-upgrade-tunnel /usr/bin/mullvad-upgrade-tunnel
+COPY --from=mullvad-builder /tmp/wgephemeralpeer/LICENSE.md /usr/share/licenses/mullvad-upgrade-tunnel/LICENSE.md
 COPY --from=vector /usr/local/bin/vector /usr/local/bin/vector
 COPY --from=vector-license /usr/share/vector/NOTICE /usr/share/vector/LICENSE-3rdparty.csv /usr/share/vector/
 COPY --from=vector-license /usr/share/vector/licenses /usr/share/vector/licenses
@@ -166,6 +189,7 @@ RUN --mount=type=bind,from=zfs-rpms,source=/,target=/zfs-rpms \
         node-exporter \
         smartmontools \
         systemd-networkd \
+        wireguard-tools \
         /zfs-rpms/*.noarch.rpm \
         /zfs-rpms/other/zfs-dracut-*.noarch.rpm \
         /zfs-rpms/*."${arch}".rpm; \
@@ -247,6 +271,8 @@ RUN /bin/bash -c 'set -euo pipefail; \
     /usr/local/bin/vector validate \
         --config-yaml /etc/vector/vector.yaml \
         --no-environment --skip-healthchecks; \
+    /usr/bin/mullvad-upgrade-tunnel -version; \
+    /usr/bin/wg --version; \
     rpm -q crun >/dev/null; \
     rpm -q crun-krun >/dev/null; \
     [[ "$(readlink /usr/bin/krun)" == "crun" ]]; \
