@@ -35,6 +35,8 @@ here rather than reading rollout plans or evidence logs.
   — production-shaped local ZFS/restic/libkrun recovery-point gate
 - [`operations/logging.md`](operations/logging.md) — host journald, Vector,
   VictoriaLogs pilot, and staged operator validation
+- [`operations/monitoring-backlog.md`](operations/monitoring-backlog.md) —
+  dashboard coverage inventory and prioritized monitoring gaps
 - [`operations/media-automation.md`](operations/media-automation.md) — media
   automation endpoints, first-use configuration and operator checks
 - [`investigations/jellyfin-hardware-transcoding.md`](investigations/jellyfin-hardware-transcoding.md)
