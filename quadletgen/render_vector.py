@@ -39,7 +39,8 @@ def _caddy_access_log_fields() -> list[str]:
     negotiated HTTP version or TLS parameters. Those live in the access log, so
     the journald message is parsed when it is JSON and a small set of fields is
     promoted for LogsQL queries. Numeric TLS identifiers are kept alongside a
-    readable name; an unrecognized identifier remains available as a number.
+    readable name. Unknown numeric IDs use their string representation, and
+    values that cannot be converted get a null name.
     """
     return [
         "      parsed, err = parse_json(.message)",
@@ -79,7 +80,7 @@ def _caddy_access_log_fields() -> list[str]:
         "        } else if .tls_version == 769 {",
         '          "TLS 1.0"',
         "        } else {",
-        "          to_string(.tls_version)",
+        "          to_string(.tls_version) ?? null",
         "        }",
         "      }",
         "      if .tls_cipher_suite != null {",
@@ -102,7 +103,7 @@ def _caddy_access_log_fields() -> list[str]:
         "        } else if .tls_cipher_suite == 52393 {",
         '          "ECDHE-ECDSA-CHACHA20-POLY1305"',
         "        } else {",
-        "          to_string(.tls_cipher_suite)",
+        "          to_string(.tls_cipher_suite) ?? null",
         "        }",
         "      }",
         "      if .tls_curve_id != null {",
@@ -121,7 +122,7 @@ def _caddy_access_log_fields() -> list[str]:
         "        } else if .tls_curve_id == 25 {",
         '          "P-521"',
         "        } else {",
-        "          to_string(.tls_curve_id)",
+        "          to_string(.tls_curve_id) ?? null",
         "        }",
         "      }",
     ]

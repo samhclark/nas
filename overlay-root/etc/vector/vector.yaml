@@ -215,7 +215,7 @@ transforms:
         } else if .tls_version == 769 {
           "TLS 1.0"
         } else {
-          to_string(.tls_version)
+          to_string(.tls_version) ?? null
         }
       }
       if .tls_cipher_suite != null {
@@ -238,7 +238,7 @@ transforms:
         } else if .tls_cipher_suite == 52393 {
           "ECDHE-ECDSA-CHACHA20-POLY1305"
         } else {
-          to_string(.tls_cipher_suite)
+          to_string(.tls_cipher_suite) ?? null
         }
       }
       if .tls_curve_id != null {
@@ -257,7 +257,7 @@ transforms:
         } else if .tls_curve_id == 25 {
           "P-521"
         } else {
-          to_string(.tls_curve_id)
+          to_string(.tls_curve_id) ?? null
         }
       }
 
