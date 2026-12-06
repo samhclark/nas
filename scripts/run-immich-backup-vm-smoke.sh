@@ -45,6 +45,15 @@ done
 artifact_root="${repo}/build/immich-backup-vm-smoke"
 mkdir -p -- "${artifact_root}"
 source_image_id="$("${docker_cli}" image inspect --format '{{.Id}}' "${local_image}")"
+# The containerd image store reports a manifest or index ID. Compare the
+# exported image's config digest to Podman's config ID in that case.
+if "${docker_cli}" image inspect --format '{{json .}}' "${local_image}" |
+        "${JQ_BIN:-jq}" -e '.Descriptor.digest != null' >/dev/null; then
+    source_image_id="$(
+        "${skopeo_bin}" inspect --raw "docker-daemon:${local_image}" |
+            "${JQ_BIN:-jq}" -er '.config.digest'
+    )"
+fi
 source_image_id="${source_image_id#sha256:}"
 target_image_id="$(
     "${container_cli}" image inspect --format '{{.Id}}' "${imported_image}" \
