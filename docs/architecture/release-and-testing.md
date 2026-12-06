@@ -13,7 +13,9 @@ The public Make interface intentionally keeps different questions separate:
 
 CI calls the same `check` and `test` commands through the reusable build
 preflight workflow. Generated parity has a read-only compiler mode; validation
-must never repair the working tree.
+must never repair the working tree. `make check` also runs the authored
+Caddyfile through the pinned Caddy edge image so an invalid ingress
+configuration fails before publication.
 
 ## Testing ladder
 

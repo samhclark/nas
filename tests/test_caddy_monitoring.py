@@ -16,6 +16,8 @@ DASHBOARD = json.loads(DASHBOARD_PATH.read_text())
 DATASOURCES = (
     OVERLAY / "usr/share/nas/grafana/provisioning/datasources/datasources.yml"
 ).read_text()
+MAKEFILE = (REPO / "Makefile").read_text()
+PREFLIGHT = (REPO / ".github/workflows/build-preflight.yaml").read_text()
 
 
 class CaddyMonitoringTests(unittest.TestCase):
@@ -77,6 +79,34 @@ class CaddyMonitoringTests(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, caddy_transform)
         self.assertNotIn("parse_json(.message)", VECTOR.split("  garage:\n", 1)[1])
+
+    def test_caddyfile_validation_runs_in_the_canonical_check(self):
+        self.assertIn(
+            "CADDY_IMAGE ?= $(shell sed -n "
+            "'s/^image = \"\\(.*\\)\"/\\1/p' quadlets/caddy.toml)",
+            MAKEFILE,
+        )
+        self.assertIn(
+            "check: typecheck check-generated check-shell check-caddy "
+            "check-ignition check-vm-ignition",
+            MAKEFILE,
+        )
+        self.assertIn("--entrypoint /usr/bin/caddy", MAKEFILE)
+        self.assertIn(
+            "overlay-root/usr/share/nas/caddy/Caddyfile:/etc/caddy/Caddyfile:ro",
+            MAKEFILE,
+        )
+        self.assertIn(
+            "tests/fixtures/caddy-validate-cf-token:"
+            "/run/secrets/cf-api-token:ro",
+            MAKEFILE,
+        )
+        token = (
+            REPO / "tests/fixtures/caddy-validate-cf-token"
+        ).read_text().strip()
+        self.assertEqual(len(token), 40)
+        self.assertRegex(token, r"^[A-Za-z0-9_-]+$")
+        self.assertIn("      packages: read\n", PREFLIGHT)
 
     def test_logs_datasource_has_a_stable_uid(self):
         self.assertIn(

@@ -27,6 +27,7 @@ MCP_GRAFANA_URL ?= https://visualize.i.samhclark.com
 MCP_GRAFANA_TOKEN_REF ?= op://Private/Grafana Service Account/credential
 BUTANE_IMAGE ?= quay.io/coreos/butane:release@sha256:143e7efd568e46e6f2bcb6f4250d01b0b49227232cc21a7150f8d39e577b9ea5
 SHELLCHECK_IMAGE ?= docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+CADDY_IMAGE ?= $(shell sed -n 's/^image = "\(.*\)"/\1/p' quadlets/caddy.toml)
 UV           ?= uv
 UV_RUN       := $(UV) run --locked
 
@@ -94,7 +95,7 @@ versions: ## Show all relevant versions and verify ZFS kmod availability
 ##@ Development
 
 .PHONY: check
-check: typecheck check-generated check-shell check-ignition check-vm-ignition ## Run static, non-mutating repository checks
+check: typecheck check-generated check-shell check-caddy check-ignition check-vm-ignition ## Run static, non-mutating repository checks
 
 .PHONY: check-generated
 check-generated: ## Verify generated artifacts are current without changing them
@@ -116,6 +117,15 @@ check-shell: ## Check all maintained shell programs
 			--volume "$(PWD)":/mnt:ro --workdir /mnt \
 			$(SHELLCHECK_IMAGE) --severity=warning -- "$${sources[@]}"; \
 	}
+
+.PHONY: check-caddy
+check-caddy: ## Validate the Caddyfile with the pinned edge image
+	@$(PODMAN) run --rm --network=none \
+		--security-opt label=disable \
+		--entrypoint /usr/bin/caddy \
+		--volume "$(PWD)/overlay-root/usr/share/nas/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+		--volume "$(PWD)/tests/fixtures/caddy-validate-cf-token:/run/secrets/cf-api-token:ro" \
+		$(CADDY_IMAGE) validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
 .PHONY: check-ignition
 check-ignition: ## Validate Butane strictly without writing ignition.json
