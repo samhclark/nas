@@ -3,6 +3,9 @@ _site/
 build/
 .codex
 
+# Local Caddy binary used for optional manual validation.
+/caddy
+
 # Plaintext secret material and local age identities.
 age-key.txt
 age-key*.txt
