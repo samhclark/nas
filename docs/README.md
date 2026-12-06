@@ -20,6 +20,8 @@ here rather than reading rollout plans or evidence logs.
 
 ## Development and operations
 
+- [NAS development VM](development/agent-vm.md) for running an agent and the
+  local test tools in a separate guest
 - [`development/rootless-quadlets.md`](development/rootless-quadlets.md) — add or
   change a generated rootless service
 - [`roadmap.md`](roadmap.md) — prioritized backlog, revisit triggers, and
