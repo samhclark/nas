@@ -15,7 +15,7 @@ subid-start = 513100000
 display-name = "Caddy"
 
 [container]
-image = "ghcr.io/samhclark/lab-caddy:2.11.9-cf-0.2.4@sha256:d5112779435df3170363fb1f437d823fa3b4b2aab10df9ce3b983ef09d9d0de0"
+image = "ghcr.io/samhclark/lab-caddy:2.11.9-cf-0.2.4@sha256:686b5048841cd5b6c5d0d9f09541b30ccbf4992840aba374597368be6382cced"
 log-driver = "journald"
 # Avoid the host's loopback-only systemd-resolved stub inside the nested guest.
 # MagicDNS preserves tailnet resolution and forwards public lookups to the
