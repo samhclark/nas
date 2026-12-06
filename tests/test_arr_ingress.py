@@ -52,7 +52,7 @@ class ArrIngressTests(unittest.TestCase):
             body = site_block(hostname)
             self.assertEqual(
                 body.strip(),
-                f"import private-ingress {backend}",
+                f"import access-log\n\timport private-ingress {backend}",
             )
 
     def test_arr_sites_do_not_use_direct_unguarded_reverse_proxies(self):

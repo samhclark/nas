@@ -14,6 +14,14 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
   `MullvadHandshakeStale` alerts. Readiness uses the current-boot
   `/run/nas-egress/mullvad/ready` marker; traffic uses node-exporter `netdev`
   counters for `wg-arr`.
+- [x] **Caddy edge and client TLS.** Enabled structured Caddy access logs to
+  the journald log driver, taught Vector to parse the JSON and promote HTTP and
+  TLS fields, gave the VictoriaLogs datasource a stable UID, and added the
+  `caddy-edge` dashboard. Request health, status, and latency use Caddy's
+  Prometheus endpoint; HTTP version, TLS version, cipher suite, ALPN, session
+  resumption, and key-exchange group use access logs. Caddy 2.11.9 does not log
+  `tls.curve_id`, so the key-exchange panel is intentionally empty until the
+  edge image exposes the negotiated group.
 
 ## Current coverage snapshot
 
@@ -25,7 +33,7 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
 | Observability | vmalert | yes | no | yes | `ServiceDown` |
 | Observability | alertmanager | yes | no | yes | `ServiceDown` |
 | Observability | blackbox-exporter | no | no | no | indirect |
-| Edge | caddy | yes | no | no | `ServiceDown` |
+| Edge | caddy | yes | no | yes | `ServiceDown` |
 | Jellyfin | jellyfin | health only | yes | yes | health alerts |
 | Jellyfin | jellyfin-exporter | yes | no | yes | exporter alert |
 | Immich | immich-server | health only | yes | no | health alerts |
@@ -94,9 +102,11 @@ Add application rows with links to component dashboards and logs.
 Build one view for Caddy, Grafana, VictoriaMetrics, VictoriaLogs,
 blackbox-exporter, and Vector.
 
-- Caddy already exposes rich metrics on `caddy.krun:2019`: request rate,
-  errors, latency, TLS, and per-host series. Add request/error/latency panels
-  and a link to Caddy logs.
+- [x] Caddy edge view. Caddy exposes request rate, errors, latency, and
+  per-host series on `caddy.krun:2019`, but not client TLS labels. The
+  `caddy-edge` dashboard combines those metrics with structured access logs
+  from VictoriaLogs for HTTP version, TLS version, cipher suite, ALPN,
+  resumption, and (when the runtime emits it) key-exchange group.
 - Add a direct `blackbox-exporter` scrape job; today it is only used as a
   prober, so its own process health has no direct target.
 - VictoriaMetrics/VictoriaLogs self-metrics are already scraped; add ingestion,
@@ -190,8 +200,10 @@ high-cardinality personal labels.
 
 ## Gaps that are not just dashboards
 
-- **Caddy access-log ingestion** remains separate from the current journald
-  application pipeline.
+- **Caddy access-log ingestion** now uses the same journald -> Vector ->
+  VictoriaLogs path as Caddy runtime logs. Its HTTP/TLS fields are promoted for
+  dashboards, but the access-log path still needs the normal production
+  validation before it is treated as a long-term capacity assumption.
 - **Mullvad/WireGuard host logs** remain in the host journal and are not in
   VictoriaLogs. The new dashboard documents this but does not change it.
 - **`ServiceDown` coverage** is job-driven: any service without a scrape job is
@@ -208,8 +220,10 @@ high-cardinality personal labels.
 2. Add scrape jobs in
    `overlay-root/usr/share/nas/victoria-metrics/promscrape.yml`.
 3. Add authored dashboards under
-   `overlay-root/usr/share/nas/grafana/dashboards/` and keep datasource type
-   `victoriametrics-metrics-datasource`.
+   `overlay-root/usr/share/nas/grafana/dashboards/`. Use
+   `victoriametrics-metrics-datasource` for Prometheus-style panels and
+   `victoriametrics-logs-datasource` with the stable `victoriametrics-logs`
+   UID for LogsQL panels.
 4. Add alerts under `overlay-root/usr/share/nas/vmalert/alert-rules.yml`.
 5. Add or extend tests under `tests/` for each new collector, dashboard, alert,
    and generated allowlist edge.

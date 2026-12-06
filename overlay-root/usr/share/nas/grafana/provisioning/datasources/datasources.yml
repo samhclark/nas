@@ -8,6 +8,7 @@ datasources:
     isDefault: true
   - name: VictoriaLogs
     type: victoriametrics-logs-datasource
+    uid: victoriametrics-logs
     access: proxy
     url: http://victoria-logs.krun:9428
     isDefault: false

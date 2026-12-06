@@ -13,6 +13,16 @@
 	#acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
 }
 
+# Structured access logs go to stderr, which the journald container log driver
+# forwards to the host journal. Vector parses the JSON and extracts the client
+# HTTP/TLS fields used by the Caddy dashboard. Keeping access logs in journald
+# avoids a second Caddy storage mount just for logs.
+(access-log) {
+	log {
+		format json
+	}
+}
+
 # Management UIs are reachable from the LAN and Tailscale, but never from the
 # public Internet.  The snippet argument is the service's krun endpoint.
 (private-ingress) {
@@ -26,6 +36,7 @@
 # Garage S3-compatible object storage
 # Admin API - for garage CLI and metrics
 garage.i.samhclark.com {
+	import access-log
 	reverse_proxy garage.krun:3903
 }
 
@@ -33,51 +44,62 @@ garage.i.samhclark.com {
 # Path style: s3.i.samhclark.com/bucket/key
 # Virtual-hosted: bucket.s3.i.samhclark.com/key
 s3.i.samhclark.com, *.s3.i.samhclark.com {
+	import access-log
 	reverse_proxy garage.krun:3900
 }
 
 # VictoriaLogs - logs database and web UI
 logs.i.samhclark.com {
-	reverse_proxy victoria-logs.krun:9428
+	import access-log
+	import private-ingress victoria-logs.krun:9428
 }
 
 # VictoriaMetrics - time series database and web UI
 metrics.i.samhclark.com {
+	import access-log
 	reverse_proxy victoria-metrics.krun:8428
 }
 
 # Grafana - dashboards and visualization
 visualize.i.samhclark.com {
+	import access-log
 	reverse_proxy grafana.krun:3000
 }
 
 # Jellyfin - media library and streaming
 jellyfin.i.samhclark.com {
+	import access-log
 	reverse_proxy jellyfin.krun:8096
 }
 
 # Immich - private photo and video library
 photos.i.samhclark.com {
+	import access-log
 	reverse_proxy immich-server.krun:2283
 }
 
 # Arr management interfaces
 sonarr.i.samhclark.com {
+	import access-log
 	import private-ingress sonarr.krun:8989
 }
 
 radarr.i.samhclark.com {
+	import access-log
 	import private-ingress radarr.krun:7878
 }
 
 prowlarr.i.samhclark.com {
+	import access-log
 	import private-ingress prowlarr.krun:9696
 }
 
 sabnzbd.i.samhclark.com {
+	import access-log
 	import private-ingress sabnzbd.krun:8080
 }
 
 bazarr.i.samhclark.com {
+	import access-log
 	import private-ingress bazarr.krun:6767
 }

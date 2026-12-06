@@ -29,6 +29,7 @@ class JellyfinIntegrationTests(unittest.TestCase):
     def test_caddy_routes_selected_hostname_to_jellyfin_tap(self):
         self.assertIn(
             "jellyfin.i.samhclark.com {\n"
+            "\timport access-log\n"
             "\treverse_proxy jellyfin.krun:8096\n"
             "}",
             CADDYFILE,

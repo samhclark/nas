@@ -120,11 +120,12 @@ called out. A task is not active merely because it is listed here.
   independent CI/CD path. Prove configuration validation, startup, metrics,
   TLS issuance/renewal, and rollback before retiring the old image location.
 - [ ] **R9 — Fill dashboard coverage by application.** Existing provisioned
-  dashboards cover ZFS/disk health, Garage, Jellyfin, vmalert, and
-  Alertmanager. Add focused views for ingress/logging/metrics, Immich, and the
-  media-automation stack before considering one dashboard per microservice.
-  Caddy, Grafana, VictoriaMetrics, VictoriaLogs, and blackbox-exporter can share
-  an observability-platform view. Group Immich and media automation by
+  dashboards cover ZFS/disk health, Garage, Jellyfin, vmalert, Alertmanager,
+  Mullvad egress, and the Caddy edge. Add focused views for the remaining
+  ingress/logging/metrics services, Immich, and the media-automation stack
+  before considering one dashboard per microservice. Grafana,
+  VictoriaMetrics, VictoriaLogs, and blackbox-exporter can share a remaining
+  observability-platform view. Group Immich and media automation by
   application. Add a separate service dashboard only
   when it has useful service-specific metrics or log queries. Every dashboard
   should expose health, resource pressure, errors, and a link to relevant
@@ -200,8 +201,9 @@ called out. A task is not active merely because it is listed here.
 
 ## Parking lot and revisit triggers
 
-- Caddy access-log ingestion and Mullvad/WireGuard host logging are separate
-  projects after R5, not blockers for the service journald rollout.
+- Caddy access logs now share the journald/Vector/VictoriaLogs path. Mullvad
+  and WireGuard host logging remain a separate project after R5, not a blocker
+  for the service journald rollout.
 - Candidate-to-stable image promotion becomes worthwhile when R6/R11 provide an
   automated candidate gate, when there is more than one consumer, or when host
   update retry behavior changes.

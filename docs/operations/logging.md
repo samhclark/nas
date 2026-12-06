@@ -10,18 +10,29 @@ persistent journald -> host Vector -> loopback:9428 -> VictoriaLogs/libkrun
 The production-confirmed pilot forwards journald records selected by the Caddy
 UID (`51310`) and VictoriaMetrics UID (`51250`). The operator confirmed that
 this initial path works on the NAS. Additional collection groups retain their
-own production-validation gates; Caddy access logs and Mullvad/WireGuard
-logging remain separate projects.
+own production-validation gates; Mullvad/WireGuard logging remains a separate
+project.
+
+Caddy now enables structured access logs on every site. They use the same
+container journald driver and Vector source as Caddy runtime logs, so they need
+no extra Caddy volume. Vector parses the JSON and promotes `request.proto`
+(HTTP version), `tls.version`, `tls.cipher_suite`, `tls.curve_id`,
+`tls.proto` (ALPN), `tls.resumed`, and `tls.server_name` for the
+`caddy-edge` dashboard. Caddy 2.11.9 does not emit `tls.curve_id`, so the
+dashboard's key-exchange panel remains empty until the edge image adds that
+field; the dashboard does not infer a group from the cipher suite. Validate the
+access-log path, its volume, and the Caddy dashboard after deployment.
 
 VictoriaLogs stores seven days of searchable history on
 `tank/victoria-logs/data`, with a pool-filesystem usage guard at 80 percent.
 The dataset is intentionally excluded from ZFS snapshots and backups.
 Grafana Explore reaches it through the provisioned, non-default VictoriaLogs
-datasource. The VictoriaLogs web UI and API are now also published through
-Caddy at `https://logs.i.samhclark.com/`, which proxies to the service's
-`victoria-logs.krun:9428` endpoint. Logs therefore inherit the current Caddy
-route's access boundary; use the web UI for direct VictoriaLogs exploration
-and Grafana Explore for the provisioned dashboard path.
+datasource. The VictoriaLogs web UI and API are also published through Caddy at
+`https://logs.i.samhclark.com/`, which proxies to the service's
+`victoria-logs.krun:9428` endpoint. That route uses `private-ingress`, so it is
+reachable only from LAN or Tailscale source addresses and returns `403` to
+other clients. Use the web UI for direct VictoriaLogs exploration and Grafana
+Explore for the provisioned dashboard path.
 
 The local journal remains the emergency diagnostic source. The intended host
 journald policy is persistent storage under `/var/log/journal`, compressed and
@@ -53,11 +64,13 @@ Record service-specific evidence as each group passes. The presence of a
 generated source establishes collection configuration. The checks below
 establish delivery, outage buffering and recovery on the NAS.
 
-Caddy access logs remain a separate policy and volume decision from Caddy
-runtime logs. Host Mullvad and WireGuard logs are a separate host-networking
-project, not a container-image logging migration. No disclosure or redaction
-gate is required for this single-owner personal NAS; the operator accepts the
-contents of these logs as part of the machine's private data.
+Caddy access logs now share journald and Vector with Caddy runtime logs rather
+than using a separate volume. They contain request metadata, including client
+addresses and TLS negotiation details, alongside the existing runtime logs.
+Host Mullvad and WireGuard logs are a separate host-networking project, not a
+container-image logging migration. No disclosure or redaction gate is required
+for this single-owner personal NAS; the operator accepts the contents of these
+logs as part of the machine's private data.
 
 ## Group 1 baseline
 
