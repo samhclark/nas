@@ -51,9 +51,13 @@ mkdir -p -- "$state"
     if [[ ! -e $checkout ]]; then
         seed=$(mktemp -d "$state/seed.XXXXXXXX")
         trap 'rm -rf -- "$seed"' EXIT
-        (umask 022; git clone --no-local --single-branch --template= -- "$repo" "$seed")
-        git -C "$seed" remote remove origin
-        git -C "$seed" switch -C nas-dev
+        (umask 022; git -c core.hooksPath=/dev/null clone --no-local --single-branch --template= -- "$repo" "$seed")
+        seed_git=(git -c core.hooksPath=/dev/null -C "$seed")
+        "${seed_git[@]}" remote remove origin
+        "${seed_git[@]}" fetch --no-write-fetch-head --no-tags -- "$repo" \
+            'refs/heads/*:refs/remotes/snapshot/local/*' \
+            'refs/remotes/*:refs/remotes/snapshot/remotes/*'
+        "${seed_git[@]}" switch -C nas-dev
         mv -T -- "$seed" "$checkout"
     fi
     [[ -d $checkout/.git && ! -L $checkout && ! -L $checkout/.git ]] ||

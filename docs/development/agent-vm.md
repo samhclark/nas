@@ -20,6 +20,14 @@ Set `SMOLVM` to use a specific release wrapper. The first creation honors
 `NAS_DEV_CPUS`, `NAS_DEV_MEM` (MiB), and `NAS_DEV_STORAGE` (GiB), which default
 to 4, 8192, and 100. Guest home and container storage live on the VM disk.
 
+At first use, the launcher also snapshots the host's local branches and its
+cached remote branches. In the guest, list them with `git branch -r` and use
+`git switch -c review snapshot/remotes/origin/BRANCH` to review a branch.
+For a fork PR, fetch its head on the host before seeding, for example
+`git fetch origin refs/pull/123/head:refs/heads/pr-123`, then use
+`git switch -c review-123 snapshot/local/pr-123` in the guest.
+These are offline snapshots. The guest clone has no configured remote.
+
 The VM gets public internet access with smolvm's `--block-private` policy.
 The only writable host directory shared with the guest is its dedicated
 clone. The launcher leaves host credentials and agent sockets on the host.
