@@ -137,6 +137,16 @@
       "internalChecksFilter": "strict"
     },
     {
+      "description": "Automatically merge minor and patch updates once all required checks pass",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
       "description": "Explain generated Quadlet updates",
       "matchManagers": [
         "custom.regex"
@@ -145,7 +155,7 @@
         "quadlets/*.toml"
       ],
       "prBodyNotes": [
-        "The Generate Renovate Quadlets workflow commits generated units to this branch for image-only updates. Review both the source pins and generated units before merging."
+        "The Generate Renovate Quadlets workflow commits generated units to this branch for image-only updates. Build Check verifies that the generated units match the source pins before this PR can merge."
       ]
     },
     {
