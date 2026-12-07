@@ -22,6 +22,12 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
   resumption, and key-exchange group use access logs. Caddy 2.11.9 does not log
   `tls.curve_id`, so the key-exchange panel is intentionally empty until the
   edge image exposes the negotiated group.
+- [x] **Immich backup visibility.** Added the `backup-health` dashboard for
+  local and B2 recovery-point age, last run and integrity results, integrity
+  age, repository and source size, B2 transfer, run duration, and `/var`
+  capacity. Panels show `MISSING` or `NO DATA` rather than a green state when
+  the textfile sample is absent, and the dashboard points operators to the
+  host journal because backup logs are not in VictoriaLogs.
 
 ## Current coverage snapshot
 
@@ -48,7 +54,7 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
 | Media automation | bazarr | no | no | no | no |
 | Host/storage | node-exporter | yes | no | fragments | `RootFilesystemFull` |
 | Host/storage | ZFS + SMART | yes | no | yes | pool/SMART alerts |
-| Host/storage | Immich backups | yes | no | no | stale/failed alerts |
+| Host/storage | Immich backups | yes | no | yes | stale/failed alerts |
 | Host/storage | ZFS snapshots | no | no | no | no |
 | Host/network | Mullvad `wg-arr` | yes | readiness marker | yes | readiness/handshake |
 | Host/network | Tailscale | no | no | no | no |
@@ -131,21 +137,22 @@ The existing blackbox ping covers total server failure only. Consider:
 
 ### 5. Backup dashboard
 
-The backup textfile metrics already exist but have no visual view:
+- [x] Provisioned as `backup-health`. It visualizes the existing textfile
+  metrics:
 
-- `nas_backup_last_success_timestamp_seconds`
-- `nas_backup_last_run_success`
-- `nas_backup_last_run_duration_seconds`
-- `nas_backup_last_transferred_bytes`
-- `nas_backup_repository_size_bytes`
-- `nas_backup_source_size_bytes`
-- `nas_backup_integrity_last_success_timestamp_seconds`
-- `nas_backup_integrity_last_run_success`
-- `nas_backup_filesystem_available_bytes` / `_size_bytes`
+  - `nas_backup_last_success_timestamp_seconds`
+  - `nas_backup_last_run_success`
+  - `nas_backup_last_run_duration_seconds`
+  - `nas_backup_last_transferred_bytes`
+  - `nas_backup_repository_size_bytes`
+  - `nas_backup_source_size_bytes`
+  - `nas_backup_integrity_last_success_timestamp_seconds`
+  - `nas_backup_integrity_last_run_success`
+  - `nas_backup_filesystem_available_bytes` / `_size_bytes`
 
-Add local/B2 success, duration, transferred bytes, repository growth, integrity
-age, and capacity panels. Reuse the existing alert thresholds as visual
-thresholds.
+  The dashboard shows local/B2 recovery-point age, duration, transferred
+  bytes, repository growth, integrity age, and capacity using the existing
+  alert thresholds.
 
 ### 6. ZFS snapshots and scrub telemetry
 

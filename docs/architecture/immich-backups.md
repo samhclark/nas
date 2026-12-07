@@ -69,5 +69,8 @@ credentials and the repository password available outside the NAS.
 Node-exporter textfile metrics distinguish local success, remote success,
 run result and integrity. Alerts cover a failed run, missing or stale success
 (36 hours), stale integrity (10 days), and low free space on `/var`
-(100 GiB or 20%). The [Immich operations guide](../operations/immich.md)
-describes the capacity gate before a large import.
+(100 GiB or 20%). The provisioned `backup-health` Grafana dashboard visualizes
+recovery-point freshness, integrity, repository growth, transfer, duration,
+and capacity, including missing and stale states. The
+[Immich operations guide](../operations/immich.md) describes the capacity gate
+before a large import.
