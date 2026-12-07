@@ -20,7 +20,8 @@ Changes committed and pushed to `main` are picked up by the scheduled image buil
 
 - Rootless service definitions live in `quadlets/*.toml`. Edit those sources, run `make generate-quadlets`, and include generated changes. Never hand-edit files with a `GENERATED` header, including generated network and nftables files. The generated manifests drive account, storage, secret, asset, and TAP provisioning.
 - Run `make check` for static contracts and generated parity and `make test` for behavioral coverage. These are separate canonical gates.
-- After changing `butane.yaml`, run `make generate-ignition`. After changing `Containerfile` or `overlay-root/`, run `make build`.
+- After changing `butane.yaml`, run `make generate-ignition`. After changing `Containerfile` or `overlay-root/`, build the image locally with `make build DOCKER=podman`.
+- Use that Podman override on this workstation from the first build attempt. Docker repeatedly fails to load the Fedora CoreOS base image with `failed to register layer: max depth exceeded`. This can surface during kernel detection as `Failed to run rpm fallback`. The `DOCKER` Make variable selects the engine for both kernel detection and the image build.
 - `make versions`, `make check-zfs-available`, and `make deps` help diagnose version and build prerequisites. `make help` lists other commands; `make publish` and workflow targets trigger remote actions.
 - `bootc container lint` warnings about `/var` cache artifacts are currently expected. `/var/usrlocal` warnings usually indicate something was copied into `/usr/local` before the overlay replaced the default symlink.
 
