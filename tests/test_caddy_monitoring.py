@@ -108,7 +108,13 @@ class CaddyMonitoringTests(unittest.TestCase):
         self.assertRegex(token, r"^[A-Za-z0-9_-]+$")
         self.assertIn("      packages: read\n", PREFLIGHT)
 
-    def test_logs_datasource_has_a_stable_uid(self):
+    def test_provisioned_datasources_keep_their_stable_uids(self):
+        self.assertIn(
+            "  - name: VictoriaMetrics\n"
+            "    type: victoriametrics-metrics-datasource\n"
+            "    uid: victoriametrics-metrics\n",
+            DATASOURCES,
+        )
         self.assertIn(
             "  - name: VictoriaLogs\n"
             "    type: victoriametrics-logs-datasource\n"
