@@ -1,12 +1,5 @@
 apiVersion: 1
 
-# Remove this block after the NAS has started with both explicit UIDs.
-deleteDatasources:
-  - name: VictoriaLogs
-    orgId: 1
-  - name: VictoriaMetrics
-    orgId: 1
-
 # Dashboards and API clients reference these UIDs. Assign one at creation;
 # changing an existing UID requires migrating the stored datasource.
 datasources:
