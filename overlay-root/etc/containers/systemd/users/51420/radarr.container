@@ -5,7 +5,7 @@ Documentation=https://radarr.video/
 
 [Container]
 ContainerName=radarr
-Image=lscr.io/linuxserver/radarr:7.0.3.10918-ls329@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b
+Image=lscr.io/linuxserver/radarr:7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
 LogDriver=journald
 Entrypoint=/usr/share/nas/radarr/radarr-entrypoint.sh
 PodmanArgs=--runtime=krun
