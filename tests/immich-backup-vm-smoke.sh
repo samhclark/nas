@@ -54,7 +54,7 @@ fi
 [[ "$(/usr/bin/crun --version | head -1)" == *'crun version 1.29.1'* ]]
 modprobe zfs
 [[ -d /sys/module/zfs ]]
-modinfo -F vermagic zfs | grep -Fq "$(uname -r)"
+grep -Fq "$(uname -r)" < <(modinfo -F vermagic zfs)
 [[ -b "${SCRATCH}" ]]
 
 # The root image and this disk are both disposable. The production

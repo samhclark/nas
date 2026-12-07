@@ -81,8 +81,8 @@ publish_readiness() {
         --ipv4 --interface="krun-51110:off" --interface="krun-51120:off" --interface="krun-51130:off" --interface="krun-51140:off" --interface="krun-51150:off" --interface="krun-51160:off" --interface="krun-51210:off" --interface="krun-51220:off" --interface="krun-51230:off" --interface="krun-51240:off" --interface="krun-51250:off" --interface="krun-51260:off" --interface="krun-51270:off" --interface="krun-51310:off" --interface="krun-51410:off" --interface="krun-51420:off" --interface="krun-51430:off" --interface="krun-51440:off" --interface="krun-51450:off" --interface="krun-backup:off"
 
     for index in "${!TAPS[@]}"; do
-        ip -4 -o address show dev "${TAPS[$index]}" \
-            | grep -Fq " ${GATEWAYS[$index]} "
+        grep -Fq " ${GATEWAYS[$index]} " \
+            < <(ip -4 -o address show dev "${TAPS[$index]}")
     done
 
     nft list chain inet filter nas_krun_input >/dev/null

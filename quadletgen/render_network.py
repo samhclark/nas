@@ -377,8 +377,8 @@ publish_readiness() {{
         --ipv4 {wait_interfaces}
 
     for index in "${{!TAPS[@]}}"; do
-        ip -4 -o address show dev "${{TAPS[$index]}}" \
-            | grep -Fq " ${{GATEWAYS[$index]}} "
+        grep -Fq " ${{GATEWAYS[$index]}} " \
+            < <(ip -4 -o address show dev "${{TAPS[$index]}}")
     done
 
     nft list chain inet filter nas_krun_input >/dev/null

@@ -135,7 +135,7 @@ collect_zpool_metrics() {
         return 0
     fi
 
-    if ! lsmod | grep -q "^zfs "; then
+    if ! grep -q "^zfs " < <(lsmod); then
         return 0
     fi
 
