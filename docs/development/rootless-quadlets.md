@@ -35,8 +35,13 @@ PRs against `main`. It runs the generator from the PR's common ancestor with
 `main` after verifying that each source change updates only the existing
 image's tag or digest. It commits the affected generated units together on the
 PR branch. GitHub rejects the commit if the branch moved while the job ran.
-The App's commit triggers Build Check. Review that commit and the proposed
-pins before merging. For a mixed or manually edited PR, run
+The App's commit triggers Build Check. Build Check runs `make check`, which
+rejects stale generated units, so a source-only update cannot become green
+before the generated commit lands. Renovate arms minor and patch updates for
+GitHub auto-merge; they merge only after the required checks pass. Major
+updates remain manual. Branch protection on `main` must require the Build Check
+workflow, because GitHub auto-merge waits for required checks rather than every
+workflow. For a mixed or manually edited PR, run
 `make generate-quadlets` and commit the outputs yourself.
 
 For one-time setup, register a private GitHub App named
