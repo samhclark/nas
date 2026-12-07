@@ -14,7 +14,9 @@ This repository builds the bootc image and host configuration for one personal N
 
 Agents must not SSH to or execute commands on the production NAS. When NAS evidence or an operational action is needed, prepare a reviewed copy-paste command for the operator, explain its effects, and wait for the output. Prefer the smallest command that answers the question; keep state-changing commands separate and explain them before asking the operator to run them.
 
-Changes committed and pushed to `main` are picked up by the scheduled image build and NAS update. In a later session, assume such changes are deployed unless the operator or current evidence says otherwise; do not add a manual publish or deployment step by default.
+Commit changes on a feature branch and submit a pull request. All changes to `main` must go through the PR flow. Never commit or push directly to `main`.
+
+Changes merged into `main` are picked up by the scheduled image build and NAS update. In a later session, assume such changes are deployed unless the operator or current evidence says otherwise; do not add a manual publish or deployment step by default.
 
 ## Generation and verification
 
