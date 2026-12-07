@@ -38,6 +38,37 @@ the host. Use the existing [release and testing workflows](../architecture/relea
 for smoke-test fixtures and inputs. `make build` needs read access for the
 GitHub release lookup. The exact-image smoke test needs a freshly built image.
 
+## Git handoff and refresh
+
+The VM checkout is a persistent standalone clone with no configured origin.
+Relaunching the VM reuses it without fetching updates from the host checkout.
+The current workflow is to move commits in both directions from the host
+using local-path fetches. Run these commands from the regular NAS checkout.
+
+To review VM work, fetch the VM branch and create a local review branch:
+
+```sh
+vm_checkout="${NAS_DEV_STATE:-${XDG_DATA_HOME:-$HOME/.local/share}/nas-dev}/checkout"
+git fetch "$vm_checkout" nas-dev
+git branch review/nas-dev FETCH_HEAD
+```
+
+To refresh the VM checkout between tasks, make sure its working tree is clean
+and it is on `nas-dev`. Fetch the host's `main` and fast-forward:
+
+```sh
+git -C "$vm_checkout" fetch "$PWD" main
+git -C "$vm_checkout" merge --ff-only FETCH_HEAD
+```
+
+If the branches diverged, including after a squash merge or cherry-pick,
+the fast-forward stops. A fresh task branch from the fetched `main` preserves
+the old branch, while a rebase can carry forward commits still needed in the VM.
+
+This handoff is manual in both directions. A future refinement could make
+importing a task and starting the next one from an updated baseline routine
+while preserving unfinished VM work.
+
 ## Direct Immich libkrun smoke
 
 The smolvm 1.39.6 bundled kernel lacks `io.weight` and `io.max`. For
