@@ -55,7 +55,7 @@ egress = "mullvad"
 [[container.endpoints]]
 name = "http"
 port = 8080
-consumers = ["caddy", "radarr", "sonarr", "prowlarr"]
+consumers = ["caddy", "radarr", "sonarr", "prowlarr", "blackbox-exporter"]
 
 [[storage]]
 name = "config"

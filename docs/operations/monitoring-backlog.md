@@ -28,6 +28,15 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
   capacity. Panels show `MISSING` or `NO DATA` rather than a green state when
   the textfile sample is absent, and the dashboard points operators to the
   host journal because backup logs are not in VictoriaLogs.
+- [x] **Media-automation health.** Added one `media-automation-health` blackbox
+  job for Sonarr, Radarr, Prowlarr, SABnzbd, and Bazarr using unauthenticated
+  liveness routes (`/ping`, SABnzbd `mode=version`, and Bazarr
+  `/api/system/ping`) and a no-redirect module so a login page cannot pass.
+  Declared `blackbox-exporter` as a consumer on every media endpoint, added
+  `MediaAutomationServiceDown` and `MediaAutomationHealthProbeBroken`, and
+  provisioned the `media-automation` dashboard with probe latency, shared
+  `tank/videos` capacity, host pressure, Mullvad egress, and VictoriaLogs
+  panels. Queue depth remains unavailable without a reviewed API-key path.
 
 ## Current coverage snapshot
 
@@ -47,11 +56,11 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
 | Immich | immich-valkey | no | no | no | indirect |
 | Immich | immich-machine-learning | no | no | no | no |
 | Garage | garage | yes | yes | yes | health alerts |
-| Media automation | sonarr | no | no | no | no |
-| Media automation | radarr | no | no | no | no |
-| Media automation | prowlarr | no | no | no | no |
-| Media automation | sabnzbd | no | no | no | no |
-| Media automation | bazarr | no | no | no | no |
+| Media automation | sonarr | no | yes | yes | probe alerts |
+| Media automation | radarr | no | yes | yes | probe alerts |
+| Media automation | prowlarr | no | yes | yes | probe alerts |
+| Media automation | sabnzbd | no | yes | yes | probe alerts |
+| Media automation | bazarr | no | yes | yes | probe alerts |
 | Host/storage | node-exporter | yes | no | fragments | `RootFilesystemFull` |
 | Host/storage | ZFS + SMART | yes | no | yes | pool/SMART alerts |
 | Host/storage | Immich backups | yes | no | yes | stale/failed alerts |
@@ -63,28 +72,14 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
 
 ## Priority 1: fill the largest blind spots
 
-### 1. Media-automation health and alerting
+### 1. Media-automation health and alerting (complete)
 
-Problem: Sonarr, Radarr, Prowlarr, SABnzbd, and Bazarr have no scrape, no
-blackbox probe, no dashboard, and no alert. Because `ServiceDown` only covers
-configured scrape jobs, a dead service is currently silent.
-
-Work:
-
-- Add blackbox `tcp_connect` or HTTP probes for each service. Remember the
-  generated allowlist: add `"blackbox-exporter"` to each service endpoint's
-  `consumers` in `quadlets/*.toml`, then run `make generate-quadlets` and commit
-  generated changes.
-- Prefer authenticated API probes where the service exposes a stable endpoint
-  and a repo-managed or config-stored key is available. A bare base URL can
-  return a login redirect while the backend is still broken.
-- Add scrape jobs per service if using a small exporter, or reuse blackbox
-  module labels so one job covers all five.
-- Create a `media-automation` dashboard with per-service health, queue depth or
-  download activity where available, and the Mullvad egress row.
-- Add `ServiceDown`-style or probe-failure alerts with a short window for
-  user-facing automation, plus a missing-data state.
-- Link the dashboard to VictoriaLogs service filters (`service=sonarr`, etc.).
+Added the `media-automation` dashboard, one `media-automation-health` blackbox
+job, and `MediaAutomationServiceDown` / `MediaAutomationHealthProbeBroken`
+alerts. Probes use unauthenticated liveness routes and treat redirects as
+failures. Queue depth remains out of scope because the application API keys are
+UI-managed config, not repo-managed secrets; use the service UIs until a
+reviewed credential path exists.
 
 ### 2. NAS overview dashboard (roadmap R4)
 
@@ -214,7 +209,8 @@ high-cardinality personal labels.
 - **Mullvad/WireGuard host logs** remain in the host journal and are not in
   VictoriaLogs. The new dashboard documents this but does not change it.
 - **`ServiceDown` coverage** is job-driven: any service without a scrape job is
-  outside the alert.
+  outside the alert. The media-automation probe job is deliberately excluded
+  and covered by its own probe-failure alert.
 - **Blackbox self-monitoring** is absent as a direct scrape target.
 - Every new dashboard should expose health, resource pressure, errors, and a
   link to relevant logs, and should show missing/stale data rather than only a

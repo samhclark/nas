@@ -76,6 +76,40 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter.krun:9115
 
+  - job_name: 'media-automation-health'
+    # Sonarr, Radarr, and Prowlarr expose an unauthenticated /ping route.
+    # SABnzbd's mode=version and Bazarr's /api/system/ping also skip API-key
+    # checks. Redirects are treated as failures so a login page cannot mask a
+    # broken backend. Queue depth still requires each app's UI-managed API key.
+    metrics_path: /probe
+    scrape_interval: 1m
+    scrape_timeout: 10s
+    params:
+      module: ['http_2xx_no_redirect']
+    static_configs:
+      - targets: ['http://sonarr.krun:8989/ping']
+        labels:
+          service: sonarr
+      - targets: ['http://radarr.krun:7878/ping']
+        labels:
+          service: radarr
+      - targets: ['http://prowlarr.krun:9696/ping']
+        labels:
+          service: prowlarr
+      - targets: ['http://sabnzbd.krun:8080/api?mode=version']
+        labels:
+          service: sabnzbd
+      - targets: ['http://bazarr.krun:6767/api/system/ping']
+        labels:
+          service: bazarr
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter.krun:9115
+
   - job_name: 'jellyfin-exporter'
     # Polls Jellyfin's authenticated Sessions API through the local exporter.
     # A 15-second cadence keeps the phone-visible dashboard responsive without

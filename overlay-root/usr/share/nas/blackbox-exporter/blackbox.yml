@@ -7,3 +7,15 @@ modules:
       preferred_ip_protocol: ip4
       valid_status_codes:
         - 200
+
+  http_2xx_no_redirect:
+    # Liveness endpoints must answer directly. A redirect usually means the
+    # app is serving a login page instead of the intended API route.
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      preferred_ip_protocol: ip4
+      follow_redirects: false
+      valid_status_codes:
+        - 200
