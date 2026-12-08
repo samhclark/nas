@@ -63,6 +63,24 @@ Verify guest connectivity and the egress boundary after deployment.
 
 ## Monitoring
 
+The provisioned **Media Automation** dashboard (`media-automation`) combines
+liveness for all five services, probe latency, shared `tank/videos` capacity,
+NAS host pressure, Mullvad egress, and recent VictoriaLogs entries. A single
+`media-automation-health` blackbox job probes unauthenticated routes: `/ping`
+on Sonarr, Radarr, and Prowlarr, SABnzbd `api?mode=version`, and Bazarr
+`/api/system/ping`. The probe module does not follow redirects, so a login page
+cannot mask a broken backend. These are liveness probes, not deep health
+checks: they do not validate indexers, download clients, API credentials, or
+queue state. `MediaAutomationServiceDown` fires after 30 minutes of failed
+probes and `MediaAutomationHealthProbeBroken` after 15 minutes without a scrape.
+
+Queue depth and download progress are not exported. The application APIs
+require API keys stored in each service's UI-managed config; those keys are not
+repo-managed secrets. Use the service UIs for queue state, and add an
+authenticated exporter only after a reviewed secret-distribution path exists.
+Media logs are already available in VictoriaLogs with `service=sonarr`,
+`service=radarr`, `service=prowlarr`, `service=sabnzbd`, and `service=bazarr`.
+
 The provisioned **Mullvad Egress (PQC)** dashboard and the
 `mullvad-egress-metrics.timer` expose the tunnel without adding a privileged
 collector inside the WireGuard service:

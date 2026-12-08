@@ -1,0 +1,1187 @@
+{
+  "uid": "media-automation",
+  "id": null,
+  "title": "Media Automation",
+  "description": "Sonarr, Radarr, Prowlarr, SABnzbd, and Bazarr liveness, probe latency, shared media capacity, NAS host pressure, Mullvad egress, and recent logs. Queue depth is not included because the application APIs require UI-managed keys that are not repo-managed secrets.",
+  "tags": [
+    "media",
+    "automation",
+    "sonarr",
+    "radarr",
+    "prowlarr",
+    "sabnzbd",
+    "bazarr",
+    "mullvad"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Mullvad egress dashboard",
+      "url": "/d/mullvad-egress",
+      "type": "link",
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "title": "VictoriaLogs UI",
+      "url": "https://logs.i.samhclark.com/",
+      "type": "link",
+      "targetBlank": true,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "custom",
+        "query": "sonarr,radarr,prowlarr,sabnzbd,bazarr",
+        "options": [
+          {
+            "selected": true,
+            "text": "Sonarr",
+            "value": "sonarr"
+          },
+          {
+            "selected": false,
+            "text": "Radarr",
+            "value": "radarr"
+          },
+          {
+            "selected": false,
+            "text": "Prowlarr",
+            "value": "prowlarr"
+          },
+          {
+            "selected": false,
+            "text": "SABnzbd",
+            "value": "sabnzbd"
+          },
+          {
+            "selected": false,
+            "text": "Bazarr",
+            "value": "bazarr"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Sonarr",
+          "value": "sonarr"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "title": "Availability",
+      "type": "row",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "collapsed": false
+    },
+    {
+      "title": "Probe Coverage",
+      "description": "Number of current media-automation probe targets. The job declares five. MISSING means no probe samples are present, so availability cannot be asserted.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "MISSING",
+                  "color": "red"
+                },
+                "5": {
+                  "text": "COMPLETE",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "yellow"
+              },
+              {
+                "value": 5,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "count(probe_success{job=\"media-automation-health\"}) or on() vector(0)",
+          "legendFormat": "Probe Coverage",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Sonarr",
+      "description": "Unauthenticated `/ping` liveness probe through blackbox-exporter. DOWN means the probe returned a non-200 response or a redirect; NO DATA means the probe target or exporter is absent. The MediaAutomationServiceDown alert fires after 30 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"media-automation-health\",service=\"sonarr\"} or on() vector(-1)",
+          "legendFormat": "Sonarr",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Radarr",
+      "description": "Unauthenticated `/ping` liveness probe through blackbox-exporter. DOWN means the probe returned a non-200 response or a redirect; NO DATA means the probe target or exporter is absent. The MediaAutomationServiceDown alert fires after 30 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"media-automation-health\",service=\"radarr\"} or on() vector(-1)",
+          "legendFormat": "Radarr",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Prowlarr",
+      "description": "Unauthenticated `/ping` liveness probe through blackbox-exporter. DOWN means the probe returned a non-200 response or a redirect; NO DATA means the probe target or exporter is absent. The MediaAutomationServiceDown alert fires after 30 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"media-automation-health\",service=\"prowlarr\"} or on() vector(-1)",
+          "legendFormat": "Prowlarr",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "SABnzbd",
+      "description": "Unauthenticated `api?mode=version` liveness probe through blackbox-exporter. DOWN means the probe returned a non-200 response or a redirect; NO DATA means the probe target or exporter is absent. The MediaAutomationServiceDown alert fires after 30 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"media-automation-health\",service=\"sabnzbd\"} or on() vector(-1)",
+          "legendFormat": "SABnzbd",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Bazarr",
+      "description": "Unauthenticated `/api/system/ping` liveness probe through blackbox-exporter. DOWN means the probe returned a non-200 response or a redirect; NO DATA means the probe target or exporter is absent. The MediaAutomationServiceDown alert fires after 30 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_success{job=\"media-automation-health\",service=\"bazarr\"} or on() vector(-1)",
+          "legendFormat": "Bazarr",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Probe latency and capacity",
+      "type": "row",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "collapsed": false
+    },
+    {
+      "title": "Probe Latency",
+      "description": "Blackbox probe duration until the final HTTP response, including guest network and application handling. A sustained rise is a leading indicator of a slow or overloaded guest.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{job=\"media-automation-health\"}",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Probe HTTP Status",
+      "description": "Current blackbox HTTP status code per service. 200 is expected. A 3xx usually means a login page or redirect; 4xx or 5xx means the liveness route failed. Redirects are not followed. NO DATA means the probe could not complete an HTTP response.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 200,
+                "color": "green"
+              },
+              {
+                "value": 300,
+                "color": "yellow"
+              },
+              {
+                "value": 400,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "probe_http_status_code{job=\"media-automation-health\"}",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Media Library Free",
+      "description": "Free space on the `tank/videos` dataset that backs `/data`. Media payload is intentionally not backed up; capacity pressure still blocks imports and downloads.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "node_filesystem_avail_bytes{mountpoint=\"/var/zfs/tank/videos\"} or on() vector(-1)",
+          "legendFormat": "Media Library Free",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Media Library Free Ratio",
+      "description": "Free fraction of `tank/videos`. Red below 10% matches ZpoolFilesystemFull; yellow from 10% to 20% gives an early warning.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 0.1,
+                "color": "yellow"
+              },
+              {
+                "value": 0.2,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "(node_filesystem_avail_bytes{mountpoint=\"/var/zfs/tank/videos\"} / node_filesystem_size_bytes{mountpoint=\"/var/zfs/tank/videos\"}) or on() vector(-1)",
+          "legendFormat": "Media Library Free Ratio",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Host pressure and Mullvad egress",
+      "type": "row",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "collapsed": false
+    },
+    {
+      "title": "Host CPU",
+      "description": "NAS host CPU across all guests and host workloads. Informational context; there is no media-specific CPU alert.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "yellow"
+              },
+              {
+                "value": 90,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[2m])))",
+          "legendFormat": "Host CPU",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Host Memory",
+      "description": "NAS host memory in use across all guests and host workloads. Informational context; there is no media-specific memory alert.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "yellow"
+              },
+              {
+                "value": 90,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"})",
+          "legendFormat": "Host Memory",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Mullvad Ready",
+      "description": "Current-boot post-quantum Mullvad readiness. READY is 1 only when the readiness marker is valid; NOT READY or NO DATA means selected media guests fail closed for public Internet traffic.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "READY",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "NOT READY",
+                  "color": "red"
+                },
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "nas_egress_mullvad_ready or on() vector(-1)",
+          "legendFormat": "Mullvad Ready",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Handshake Age",
+      "description": "Seconds since the last `wg-arr` handshake. Red at 300 seconds matches MullvadHandshakeStale; the readiness service rebuilds the tunnel above 240 seconds.",
+      "type": "stat",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 300,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "nas_egress_mullvad_handshake_age_seconds or on() vector(-1)",
+          "legendFormat": "Handshake Age",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Tunnel Throughput",
+      "description": "Aggregate `wg-arr` throughput for all Mullvad-selected guests, from node-exporter netdev counters. This is not per-service accounting.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "victoriametrics-metrics-datasource",
+        "uid": "victoriametrics-metrics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_network_receive_bytes_total{job=\"node\",device=\"wg-arr\"}[$__rate_interval]) * 8",
+          "legendFormat": "Download",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(node_network_transmit_bytes_total{job=\"node\",device=\"wg-arr\"}[$__rate_interval]) * 8",
+          "legendFormat": "Upload",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "title": "Logs",
+      "type": "row",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "collapsed": false
+    },
+    {
+      "title": "Recent service logs",
+      "description": "Recent journald records for the selected media-automation service, delivered through Vector. Use the Service selector above. The host journal remains the fallback when the logging pipeline is unhealthy.",
+      "type": "logs",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victoriametrics-logs"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "expr": "_stream:{host=\"nas\",service=~\"$service\"} | sort by (_time desc) limit 200",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Reading this dashboard",
+      "type": "row",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "collapsed": false
+    },
+    {
+      "title": "How to read this dashboard",
+      "type": "text",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**What this page covers.** Availability for Sonarr, Radarr, Prowlarr, SABnzbd, and Bazarr from one `media-automation-health` blackbox job. The probes use unauthenticated liveness routes: `/ping` on the three Servarr apps, SABnzbd `api?mode=version`, and Bazarr `/api/system/ping`. Redirects are treated as failures so a login page cannot hide a broken backend. These are liveness probes, not deep health checks: they do not validate indexers, download clients, API credentials, or queue state.\n\n**Missing data is not healthy.** `MISSING` or `NO DATA` means the probe target or blackbox exporter has no current sample, not that the service is idle or healthy. `MediaAutomationServiceDown` fires after 30 minutes of failed probes; `MediaAutomationHealthProbeBroken` fires after 15 minutes without a scrape. `ServiceDown` intentionally excludes this probe job because its `up` series measures the exporter, not the application.\n\n**Queue depth and API keys.** This dashboard does not show Sonarr, Radarr, Prowlarr, or SABnzbd queue depth. Their APIs require keys stored in each service's UI-managed config; those keys are not repo-managed secrets, so a probe or exporter cannot authenticate without a new credential path. Use each UI for queue state. Add an authenticated exporter only with a reviewed secret distribution path.\n\n**Capacity and host pressure.** The only media-specific capacity signal is the shared `tank/videos` filesystem shown here. Host CPU and memory are NAS-wide, not per guest. The ZFS and disk dashboard covers pool health and SMART.\n\n**Egress.** Readiness and handshake age mirror the Mullvad dashboard. Media automation uses typed Mullvad egress and fails closed; the throughput panels are aggregate for every selected guest, not per service.\n\n**Logs.** Media-service logs are already in VictoriaLogs with `service` labels. Use the Service selector, or query `_stream:{host=\"nas\",service=\"sonarr\"}` and the matching service names in the VictoriaLogs UI. If Vector is unhealthy, use the host journal fallback: `journalctl _UID=51410` for sonarr, `_UID=51420` radarr, `_UID=51430` prowlarr, `_UID=51440` sabnzbd, and `_UID=51450` bazarr."
+      }
+    }
+  ]
+}

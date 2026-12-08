@@ -49,7 +49,7 @@ egress = "mullvad"
 [[container.endpoints]]
 name = "http"
 port = 6767
-consumers = ["caddy"]
+consumers = ["caddy", "blackbox-exporter"]
 
 [[storage]]
 name = "config"

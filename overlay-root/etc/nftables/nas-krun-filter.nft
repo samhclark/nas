@@ -267,17 +267,22 @@ chain nas_krun_forward {
     iifname "krun-51310" oifname "krun-51410" ip saddr 10.253.9.2 ip daddr 10.253.14.2 tcp dport { 8989 } accept
     iifname "krun-51430" oifname "krun-51410" ip saddr 10.253.16.2 ip daddr 10.253.14.2 tcp dport { 8989 } accept
     iifname "krun-51450" oifname "krun-51410" ip saddr 10.253.20.2 ip daddr 10.253.14.2 tcp dport { 8989 } accept
+    iifname "krun-51230" oifname "krun-51410" ip saddr 10.253.5.2 ip daddr 10.253.14.2 tcp dport { 8989 } accept
     iifname "krun-51310" oifname "krun-51420" ip saddr 10.253.9.2 ip daddr 10.253.15.2 tcp dport { 7878 } accept
     iifname "krun-51430" oifname "krun-51420" ip saddr 10.253.16.2 ip daddr 10.253.15.2 tcp dport { 7878 } accept
     iifname "krun-51450" oifname "krun-51420" ip saddr 10.253.20.2 ip daddr 10.253.15.2 tcp dport { 7878 } accept
+    iifname "krun-51230" oifname "krun-51420" ip saddr 10.253.5.2 ip daddr 10.253.15.2 tcp dport { 7878 } accept
     iifname "krun-51310" oifname "krun-51430" ip saddr 10.253.9.2 ip daddr 10.253.16.2 tcp dport { 9696 } accept
     iifname "krun-51410" oifname "krun-51430" ip saddr 10.253.14.2 ip daddr 10.253.16.2 tcp dport { 9696 } accept
     iifname "krun-51420" oifname "krun-51430" ip saddr 10.253.15.2 ip daddr 10.253.16.2 tcp dport { 9696 } accept
+    iifname "krun-51230" oifname "krun-51430" ip saddr 10.253.5.2 ip daddr 10.253.16.2 tcp dport { 9696 } accept
     iifname "krun-51310" oifname "krun-51440" ip saddr 10.253.9.2 ip daddr 10.253.17.2 tcp dport { 8080 } accept
     iifname "krun-51420" oifname "krun-51440" ip saddr 10.253.15.2 ip daddr 10.253.17.2 tcp dport { 8080 } accept
     iifname "krun-51410" oifname "krun-51440" ip saddr 10.253.14.2 ip daddr 10.253.17.2 tcp dport { 8080 } accept
     iifname "krun-51430" oifname "krun-51440" ip saddr 10.253.16.2 ip daddr 10.253.17.2 tcp dport { 8080 } accept
+    iifname "krun-51230" oifname "krun-51440" ip saddr 10.253.5.2 ip daddr 10.253.17.2 tcp dport { 8080 } accept
     iifname "krun-51310" oifname "krun-51450" ip saddr 10.253.9.2 ip daddr 10.253.20.2 tcp dport { 6767 } accept
+    iifname "krun-51230" oifname "krun-51450" ip saddr 10.253.5.2 ip daddr 10.253.20.2 tcp dport { 6767 } accept
     iifname != "krun-51110" iifname != "krun-51120" iifname != "krun-51130" iifname != "krun-51140" iifname != "krun-51150" iifname != "krun-51160" iifname != "krun-51210" iifname != "krun-51220" iifname != "krun-51230" iifname != "krun-51240" iifname != "krun-51250" iifname != "krun-51260" iifname != "krun-51270" iifname != "krun-51310" iifname != "krun-51410" iifname != "krun-51420" iifname != "krun-51430" iifname != "krun-51440" iifname != "krun-51450" iifname != "krun-backup" oifname "krun-51310" ip daddr 10.253.9.2 tcp dport 80 accept
     iifname != "krun-51110" iifname != "krun-51120" iifname != "krun-51130" iifname != "krun-51140" iifname != "krun-51150" iifname != "krun-51160" iifname != "krun-51210" iifname != "krun-51220" iifname != "krun-51230" iifname != "krun-51240" iifname != "krun-51250" iifname != "krun-51260" iifname != "krun-51270" iifname != "krun-51310" iifname != "krun-51410" iifname != "krun-51420" iifname != "krun-51430" iifname != "krun-51440" iifname != "krun-51450" iifname != "krun-backup" oifname "krun-51310" ip daddr 10.253.9.2 tcp dport 443 accept
     iifname != "krun-51110" iifname != "krun-51120" iifname != "krun-51130" iifname != "krun-51140" iifname != "krun-51150" iifname != "krun-51160" iifname != "krun-51210" iifname != "krun-51220" iifname != "krun-51230" iifname != "krun-51240" iifname != "krun-51250" iifname != "krun-51260" iifname != "krun-51270" iifname != "krun-51310" iifname != "krun-51410" iifname != "krun-51420" iifname != "krun-51430" iifname != "krun-51440" iifname != "krun-51450" iifname != "krun-backup" oifname "krun-51310" ip daddr 10.253.9.2 udp dport 443 accept

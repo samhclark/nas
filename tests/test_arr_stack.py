@@ -158,6 +158,11 @@ class ArrStackTests(unittest.TestCase):
             ("krun-51310", "krun-51450", 6767),
             ("krun-51450", "krun-51410", 8989),
             ("krun-51450", "krun-51420", 7878),
+            ("krun-51230", "krun-51410", 8989),
+            ("krun-51230", "krun-51420", 7878),
+            ("krun-51230", "krun-51430", 9696),
+            ("krun-51230", "krun-51440", 8080),
+            ("krun-51230", "krun-51450", 6767),
         )
         for source, target, port in expected:
             with self.subTest(source=source, target=target, port=port):
@@ -170,7 +175,7 @@ class ArrStackTests(unittest.TestCase):
 
         self.assertEqual(
             set(self.services["bazarr"].endpoints_by_name["http"].consumers),
-            {"caddy"},
+            {"caddy", "blackbox-exporter"},
         )
         self.assertEqual(
             {
