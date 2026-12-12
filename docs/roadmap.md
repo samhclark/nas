@@ -47,16 +47,11 @@ production surprises into a test or runbook entry. Manual TPM enrollment, SOPS
 age-credential installation, and occasional `tank` import remain accepted
 single-admin bootstrap rather than backlog items.
 
-The backlog below is ordered by risk reduction and leverage, not novelty.
-Items within a tier can be selected independently unless a dependency is
-called out. A task is not active merely because it is listed here.
+Work through open items in the order shown. IDs stay stable when priorities
+change. R20 must precede the planned large photo import.
 
-## Tier 0: protect irreplaceable data
+## Tier 0 — Recover independently and detect failures
 
-- [x] **R1 — Rehearse an isolated Immich restore.** Completed 2026-08-29.
-  See the [restore runbook](operations/immich-restore.md).
-- [x] **R2 — Back up Immich to encrypted restic storage and B2.** Verified by
-  the [direct-B2 laptop restore on 2026-11-21](operations/immich-restore.md#laptop-rehearsal-on-2026-11-21).
 - [ ] **R3 — Protect the recovery inputs themselves.** Document and test access
   to the SOPS age key, LUKS recovery material, the Immich B2 recovery
   credential, the restic repository password, the bucket name and endpoint,
@@ -65,9 +60,58 @@ called out. A task is not active merely because it is listed here.
   than only on the NAS or in this repository. Secret values remain outside the
   repository. The separately escrowed read-only B2 credential still needs an
   end-to-end test; the R2 rehearsal used the laptop SOPS age identity.
+  Rehearse from a clean environment without the NAS, a cached login, or the
+  laptop's SOPS identity. Use the escrowed inputs to list and size a B2
+  snapshot, restore in isolation, and verify the database and originals.
+  Record any failed step and its resolution in the
+  [restore runbook](operations/immich-restore.md). Test host recovery
+  credentials separately from application recovery.
+- [ ] **R17 — Measure the age of recoverable data.** Track the database dump
+  timestamp in the latest verified off-site recovery point separately from
+  replication and integrity checks. Initialization, maintenance, and copying
+  the same dump again must never make the data appear newer. Alert on missing
+  data and warn before the 24-hour objective expires. Schedule paired dumps
+  and backups at least twice daily, allowing time for retries. Test a missed
+  dump, a failed mirror, and maintenance after a failed backup.
+- [ ] **R18 — Detect a silent NAS.** Route a periodic heartbeat through vmalert
+  and Alertmanager to an independent receiver. Verify that the receiver can
+  notify the operator when the host or alert pipeline goes silent and that
+  notifications clear on recovery.
 
-## Tier 1: finish existing safety and visibility work
+## Tier 1 — Protect persistent state
 
+- [ ] **R19 — Review upgrades that can migrate data.** Keep routine updates
+  automatic for stateless and reconstructible services. Require review for
+  Immich and Garage upgrades, a recent recovery point, and a documented path
+  back to compatible data for database or storage-format changes. A bootc
+  rollback leaves persistent state in place. Record which data can be rebuilt,
+  restored independently, or lost by choice, especially Garage objects.
+- [ ] **R20 — Bound local backup growth before the large import.** Keep the
+  [drive replacement and capacity checks](operations/immich.md#capacity-gate-before-a-large-import).
+  Enforce a separate allocation for the restic repository. Test that backup
+  and prune work cannot consume the host reserve of 100 GiB or 20%, whichever
+  is larger. Budget for the initial upload at 5 MiB/s and retain the source
+  until a restore from B2 verifies the imported data.
+- [ ] **R21 — Monitor ZFS maintenance outcomes.** Report the latest successful
+  snapshot per dataset and cadence, plus the last scrub result and age.
+  Exercise missing, stale, and failed states as described in the
+  [monitoring backlog](operations/monitoring-backlog.md#6-zfs-snapshots-and-scrub-telemetry).
+
+## Tier 2 — Validate upgrades and improve visibility
+
+- [ ] **R11 — Expand VM-backed integration coverage.** After R6, add one
+  disposable scratch-disk ZFS acceptance test, populated-storage readiness
+  reruns, service-user Quadlet generation/startup, and selected network-policy
+  failure tests. Use bcvk's disposable disk attachment where useful. Keep
+  destructive fixtures structurally unable to see production block devices,
+  pools, credentials, or networks. Networked image/runtime compatibility
+  probes remain opt-in.
+- [ ] **R22 — Promote a tested image to stable.** Once R11 can run
+  automatically, build a candidate and exercise representative services
+  against that exact digest. Include the guest-root bootstrap path, TAP
+  policy, and restart with populated storage. Verify and sign the candidate
+  before moving `stable`. Prove that a failed gate leaves the previous
+  release available. See the [current publishing decision](architecture/release-and-testing.md#publishing-decision).
 - [ ] **R4 — Add a NAS overview dashboard.** Make one provisioned landing page
   answer: are user-facing endpoints reachable, are alerts firing, are all
   scrapes fresh, is host/ZFS capacity healthy, are snapshot timers succeeding,
@@ -82,13 +126,8 @@ called out. A task is not active merely because it is listed here.
   sampled outage, Vector restart and clean reboot for the first expansion. Archive
   closeout evidence and simplify the active status afterward. The exact
   sequence remains in [`operations/logging.md`](operations/logging.md).
-- [x] **R6 — Run the first real boot-image VM smoke.** The laptop booted the
-  checkout's NAS image with no NIC, storage pool or production secrets on
-  2026-11-29. QEMU exited successfully with the pass marker and an unchanged
-  base disk. See [release and testing](architecture/release-and-testing.md#testing-ladder).
-  A simpler runner can be reconsidered if it preserves these checks and isolation.
 
-## Tier 2: improve daily operation
+## Tier 3 — Improve daily operation and release evidence
 
 - [ ] **R7 — Operationalize BuildKit provenance and SBOM attestations.** The
   publisher currently disables both while separately attaching a GitHub
@@ -139,15 +178,8 @@ called out. A task is not active merely because it is listed here.
   keep restart, repair authorization, restore, and VM execution as explicit
   subcommands rather than hiding them behind a generic shell. The CLI should
   improve operator ergonomics without becoming a second orchestrator.
-- [ ] **R11 — Expand VM-backed integration coverage.** After R6, add one
-  disposable scratch-disk ZFS acceptance test, populated-storage readiness
-  reruns, service-user Quadlet generation/startup, and selected network-policy
-  failure tests. Use bcvk's disposable disk attachment where useful. Keep
-  destructive fixtures structurally unable to see production block devices,
-  pools, credentials, or networks. Networked image/runtime compatibility
-  probes remain opt-in.
 
-## Tier 3: experiments and bounded technical debt
+## Tier 4 — Experiments and bounded technical debt
 
 - [ ] **R12 — Evaluate owned media-automation images.** Sonarr, Radarr, and
   Prowlarr have the broadest exposure to untrusted indexer content and require
@@ -199,14 +231,25 @@ called out. A task is not active merely because it is listed here.
   [`investigations/jellyfin-hardware-transcoding.md`](investigations/jellyfin-hardware-transcoding.md)
   rather than reopening ordinary-crun device passthrough as production.
 
+## Completed milestones
+
+- [x] **R1 — Rehearse an isolated Immich restore.** Completed 2026-08-29.
+  See the [restore runbook](operations/immich-restore.md).
+- [x] **R2 — Back up Immich to encrypted restic storage and B2.** Verified by
+  the [direct-B2 laptop restore on 2026-11-21](operations/immich-restore.md#laptop-rehearsal-on-2026-11-21).
+- [x] **R6 — Run the first real boot-image VM smoke.** The laptop booted the
+  checkout's NAS image with no NIC, storage pool or production secrets on
+  2026-11-29. QEMU exited successfully with the pass marker and an unchanged
+  base disk. See [release and testing](architecture/release-and-testing.md#testing-ladder).
+  A simpler runner can be reconsidered if it preserves these checks and isolation.
+
 ## Parking lot and revisit triggers
 
 - Caddy access logs now share the journald/Vector/VictoriaLogs path. Mullvad
   and WireGuard host logging remain a separate project after R5, not a blocker
   for the service journald rollout.
-- Candidate-to-stable image promotion becomes worthwhile when R6/R11 provide an
-  automated candidate gate, when there is more than one consumer, or when host
-  update retry behavior changes.
+- Revisit R22 earlier if another consumer appears or host update retry
+  behavior changes.
 - Add a retired-UID registry check when the first image-managed service is
   actually retired; allocated numeric identities are never reused.
 - New services require an explicit storage, exposure, secrets, monitoring, and
