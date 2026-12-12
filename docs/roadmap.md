@@ -53,11 +53,12 @@ change. R20 must precede the planned large photo import.
 ## Tier 0 — Recover independently and detect failures
 
 - [ ] **R3 — Protect the recovery inputs themselves.** Document and test access
-  to the SOPS age key, LUKS recovery material, the Immich B2 recovery
-  credential, the restic repository password, the bucket name and endpoint,
-  and the minimum fresh-host bootstrap sequence. Keep the B2 and restic
-  recovery material in the administrator's external password manager rather
-  than only on the NAS or in this repository. Secret values remain outside the
+  after loss of the host and administrator devices. The December 11 drill
+  [verified the age recipient and five LUKS passphrases](operations/disaster-recovery.md#verification-record)
+  and [retrieved an Immich dump from B2](operations/immich-restore.md#independent-access-check-on-2026-12-11).
+  Still open are off-site access to the recovery material, a fresh-host
+  bootstrap rehearsal, and a full independent restore including database
+  import and original-file checks. Secret values remain outside the
   repository. The separately escrowed read-only B2 credential still needs an
   end-to-end test; the R2 rehearsal used the laptop SOPS age identity.
   Rehearse from a clean environment without the NAS, a cached login, or the

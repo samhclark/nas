@@ -4,8 +4,10 @@ Use this procedure to recover Immich from Backblaze B2 on a replacement
 machine or rehearse that recovery in a disposable VM. The
 [November 21 laptop rehearsal](#laptop-rehearsal-on-2026-11-21) verified the
 direct B2 restore, database import, original files, and browser access. It
-used the laptop's SOPS age identity. The separately escrowed read-only
-credential still needs an end-to-end test.
+used the laptop's SOPS age identity. The [December 11 check](#independent-access-check-on-2026-12-11)
+verified independent access through dump retrieval. A full restore using
+only escrowed credentials remains open. For host replacement, first review
+[disaster recovery](disaster-recovery.md).
 
 [Find a backup](#1-select-and-size-a-recovery-point) ·
 [Restore the library](#2-restore-the-library-in-the-guest) ·
@@ -87,6 +89,35 @@ show `config`, `data`, `index`, `keys`, and `snapshots` under the single
 review hidden B2 object versions before recovering to a separate destination.
 Never initialize, prune, repair, or sync into the B2 repository as part of
 recovery.
+
+### Optional independent dump check
+
+To test credentials before provisioning a restore VM, use the functions from
+step 1 in a fresh Bash session. Retrieve all five inputs independently.
+Choose the same snapshot as above. This streams the latest scheduled dump
+through gzip without saving the SQL or opening a database.
+
+```bash
+(
+    set +x
+    set -euo pipefail
+    load_b2_prompt
+    read -rp 'Snapshot ID: ' snapshot
+    [[ "$snapshot" =~ ^[a-f0-9]{8,64}$ ]]
+    dump=$(b2_restic --no-cache ls "$snapshot" /source/backups |
+        grep -E '^/source/backups/immich-db-backup-[0-9]{8}T[0-9]{6}.*[.]sql[.]gz$' |
+        LC_ALL=C sort | tail -n 1)
+    test -n "$dump"
+    b2_restic --no-cache dump "$snapshot" "$dump" | gzip -t
+    printf 'Verified gzip stream for %s\n' "$dump"
+)
+```
+
+If restic reports a wrong password or missing key, confirm the repository
+path and the password associated with that specific repository. Check for
+older backups or other repositories with similar names. Record the failure
+before using any fallback. A successful stream check leaves the SQL import
+and original-file checks in steps 3–5 outstanding.
 
 ### SOPS fallback
 
@@ -501,3 +532,20 @@ database secret were removed. A manual scratch-pool export reported an
 unmount-path error. The guest then powered off and the laptop's rehearsal
 disk images and temporary SSH credentials were removed. The normal
 production UI returned HTTP 200 and its API returned `pong` after teardown.
+
+## Independent access check on 2026-12-11
+
+An initial attempt used a password from a different restic repository.
+Selecting the password associated with the Immich repository resolved the
+error. In a clean shell with no inherited credentials, SOPS or restic cache,
+the operator opened B2 repository `4d4d3ce2` using externally stored credentials.
+
+Snapshot `1ecc99d4` from 04:00:16 America/Chicago reported 41.480 GiB for
+`/source`. The operator streamed `immich-db-backup-20261211T020000-v3.4.2-pg18.4.sql.gz`
+from that snapshot through `gzip -t`. The check passed. The 02:00 database
+dump preceded the snapshot and was under 24 hours old at the check.
+
+This drill established independent listing, decryption and dump retrieval.
+It did not repeat the November VM restore, database import, original-file
+verification or browser checks. The key's exact permission scope was not
+audited during this check.

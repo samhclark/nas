@@ -27,17 +27,23 @@ PCR binding), Btrfs on `/dev/mapper/root`, SSH access for `core`, and hostname
 `nas`. The profile is for the existing machine; inspect and adapt
 [`butane.yaml`](butane.yaml) before using it elsewhere.
 
+For a replacement host, read the [disaster recovery runbook](docs/operations/disaster-recovery.md)
+**before installing**. Ignition wipes the target root volume. An existing B2
+mirror also needs protection before backup jobs resume.
+
 After installation, the remaining bootstrap is intentionally manual:
 
 1. Switch and reboot into `ghcr.io/samhclark/nas/bootc:stable`.
 2. Re-issue the switch with `--enforce-container-sigpolicy`, then reboot
    again so subsequent image pulls require the signed-image policy.
-3. Log in to Tailscale and enable its SSH mode (`tailscale login` and
+3. [Enroll and test a separate root recovery passphrase](docs/operations/disaster-recovery.md#root-recovery-passphrase).
+   Keep the existing TPM unlock and store the passphrase off-host.
+4. Log in to Tailscale and enable its SSH mode (`tailscale login` and
    `tailscale set --ssh`).
-4. Install the SOPS age credential at
+5. Install the SOPS age credential at
    `/var/lib/nas-secrets/age-key.cred`.
-5. Enroll non-root encrypted volumes with TPM and add them to `crypttab`.
-6. Import `tank` if it was not imported automatically.
+6. Enroll non-root encrypted volumes with TPM and add them to `crypttab`.
+7. Import `tank` if it was not imported automatically.
 
 The SOPS distributor decrypts the repository-managed file at
 `/usr/share/nas/secrets/secrets.sops.yaml` during boot and writes per-service
