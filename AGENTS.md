@@ -8,7 +8,7 @@ This repository builds the bootc image and host configuration for one personal N
 - `butane.yaml` is intentionally personal and limited to host identity and install-time LUKS/Btrfs setup, not service orchestration. Ignition and the image are independent artifacts with separate workflows.
 - Treat `/usr` as immutable and `/var` as persistent runtime state. Put static assets under `/usr/share/nas`; seed runtime state with tmpfiles or `StateDirectory=`. This image deliberately makes `/usr/local` an immutable image-managed directory rather than the Fedora CoreOS default symlink.
 - ZFS/kernel compatibility is registry-based: the matching `ghcr.io/samhclark/fedora-zfs-kmods:zfs-X.X.X_kernel-Y.Y.Y` image must exist. The related `../fedora-zfs-kmods/` project publishes these modules.
-- The root filesystem is TPM-unlocked LUKS and Btrfs without PCR binding; the main ZFS pool is `tank`. Manual enrollment of non-root LUKS volumes, installation of the SOPS age credential, and sometimes pool import remain intentional bootstrap steps.
+- The root filesystem is TPM-unlocked LUKS and Btrfs without PCR binding; the main ZFS pool is `tank`. After installation the operator manually adds and tests a separate root recovery passphrase, enrolls non-root LUKS volumes, installs the SOPS age credential, and imports the pool if needed. See [disaster recovery](docs/operations/disaster-recovery.md). Keep recovery material out of Ignition and Git.
 
 ## NAS execution boundary
 

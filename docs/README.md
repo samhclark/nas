@@ -26,6 +26,8 @@ here rather than reading rollout plans or evidence logs.
   change a generated rootless service
 - [`roadmap.md`](roadmap.md) — prioritized backlog, revisit triggers, and
   settled invariants
+- [Disaster recovery](operations/disaster-recovery.md) — independent recovery
+  inputs, LUKS and age checks, and replacement-host bootstrap
 - [`operations/jellyfin-monitoring.md`](operations/jellyfin-monitoring.md) —
   playback monitoring setup and interpretation
 - [`operations/immich.md`](operations/immich.md) — production topology,
