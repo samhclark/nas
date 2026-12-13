@@ -845,6 +845,22 @@ for index in "${!ENTRY_KIND[@]}"; do
     owned_state_is_ready "${path}" "${ENTRY_MODE[index]}" || die "${path} has unexpected bounded ownership, mode, or SELinux state"
 done
 
+# Bazarr's provider cache can retain private categories from an older VM.
+# Repair only direct cache files, after mount validation and before readiness.
+if [[ "${SERVICE_NAME}" == bazarr ]]; then
+    for index in "${!ENTRY_PATH[@]}"; do
+        [[ "${ENTRY_DATASET[index]}" == tank/bazarr/config ]] || continue
+        path="${ENTRY_PATH[index]}"
+        [[ "${path}" != none && -d "${path}/cache" && ! -L "${path}/cache" ]] || continue
+        stale_cache=( "${path}/cache" -xdev -maxdepth 1 -type f -context '*:container_file_t:s0:c*' )
+        stale="$(find "${stale_cache[@]}" -printf x -quit)" || die "cannot inspect Bazarr cache"
+        if [[ -n "${stale}" ]]; then
+            ensure_mutation_is_safe
+            find "${stale_cache[@]}" -exec restorecon -F -- {} + || die "cannot restore Bazarr cache labels"
+        fi
+    done
+fi
+
 if [[ "${requested_repair}" -eq 1 ]]; then
     rm -f -- "${REPAIR_REQUEST}"
     rmdir -- "${REPAIR_REQUEST%/*}" 2>/dev/null || true

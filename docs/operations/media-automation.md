@@ -134,6 +134,14 @@ containers and would defeat the shared `/data` contract.
 
 ## Bazarr first use and rollout checks
 
+Bazarr can throttle a provider for 12 hours after a cache permission error.
+The logged filename may be truncated. Check the audit denial for the full
+name and SELinux categories. Before publishing readiness, storage preparation
+restores the policy label on regular files directly under `/config/cache`
+that still carry private container categories. It skips symlinked cache
+directories and refuses repair while the container runs. A provider already
+in cooldown may take until its next retry to recover.
+
 1. After the usual NAS image update, check the Bazarr user unit, its config
    readiness unit, and the shared media readiness unit. Confirm the UI works
    over Caddy from LAN or Tailscale and receives HTTP 403 or is unreachable from

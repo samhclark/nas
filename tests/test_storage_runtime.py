@@ -297,6 +297,43 @@ class StorageRuntimeTests(unittest.TestCase):
                     f"runtime did not pass {option} to zfs create",
                 )
 
+    def test_bazarr_cache_repair_is_guarded_and_idempotent(self):
+        config = self.root / "config"
+        cache = config / "cache"
+        sample, _ = self.manifest(
+            "managed-zfs|tank/bazarr|none|-|-",
+            f"managed-zfs|tank/bazarr/config|{config}|0750|compression=lz4",
+        )
+        manifest = self.root / "bazarr.storage-manifest"
+        manifest.write_text(sample.read_text().replace("sample", "bazarr"))
+        self.state["users"]["_nas_bazarr"] = self.state["users"]["_nas_sample"]
+        self.write_state()
+        first = self.run_runtime(manifest)
+        self.assertEqual(first.returncode, 0, first.stderr)
+
+        self.state = self.read_state()
+        cache.mkdir()
+        child = str(cache / "provider")
+        self.state["samples"][str(cache)] = [child]
+        self.state["paths"][child] = {"label": EXPECTED_LABEL + ":c52,c249"}
+        self.state.update(container_exists=True, container_running=True)
+        self.write_state()
+        blocked = self.run_runtime(manifest)
+        self.assertIn("refusing storage mutation", blocked.stderr)
+        ready = self.root / "run" / "bazarr" / "ready"
+        self.assertFalse(ready.exists())
+
+        self.state["container_running"] = False
+        self.write_state()
+        repaired = self.run_runtime(manifest)
+        self.assertEqual(repaired.returncode, 0, repaired.stderr)
+        self.assertTrue(ready.exists())
+        self.assertEqual(self.read_state()["paths"][child]["label"], EXPECTED_LABEL)
+        self.log_path.write_text("")
+        rerun = self.run_runtime(manifest)
+        self.assertEqual(rerun.returncode, 0, rerun.stderr)
+        self.assertEqual(self.mutations(), [])
+
     def test_healthy_rerun_performs_no_mutations(self):
         directory = self.root / "directory"
         data_path = self.root / "data"
