@@ -132,6 +132,18 @@ Revisit this decision if there is more than one consumer, if update retry
 behavior changes, or when image/VM validation can run against the candidate
 digest in CI.
 
+## Automatic host updates
+
+The NAS starts `bootc-fetch-apply-updates.service` daily at 03:00
+`America/Chicago`. The timer drop-in clears the vendor boot and interval
+triggers and disables random delay and catch-up. A missed check waits until
+the next morning. A successful upgrade can reboot the host after the image
+downloads. The time controls the start of the check.
+
+The scheduled build starts at 09:18 UTC, after the check in both CST and CDT.
+Expect the NAS to pick up that build the following morning. The previous
+timer remains in effect until the image containing the drop-in boots.
+
 ## Production boundary
 
 Agents never SSH to or execute on the NAS. Live evidence is collected only by
