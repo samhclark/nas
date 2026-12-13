@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stateful PATH shim for nas-prepare-storage behavioral tests."""
 
+import fnmatch
 import json
 import os
 import sys
@@ -164,6 +165,21 @@ def find_command(state):
             int(value) for value in path_state(state, child)["owner"].split(":", 1)
         )
         return mapped_id(uid, "uid") and mapped_id(gid, "gid")
+
+    if "-context" in ARGS:
+        pattern = ARGS[ARGS.index("-context") + 1]
+        for child in children:
+            entry = path_state(state, child)
+            if not fnmatch.fnmatchcase(entry["label"], pattern):
+                continue
+            if "-quit" in ARGS:
+                print("x")
+                return
+            if ARGS[-5:] != ["restorecon", "-F", "--", "{}", "+"]:
+                fail(f"unexpected label repair: {ARGS}")
+            entry["label"] = EXPECTED_LABEL
+        save_state(state)
+        return
 
     if "-maxdepth" in ARGS:
         if children:
