@@ -26,12 +26,17 @@ test -x \
     /usr/share/nas/immich-database/immich-database-entrypoint.sh
 for adapter in \
     /usr/share/nas/sonarr/sonarr-entrypoint.sh \
+    /usr/share/nas/sonarr/filter-ca-bundle.sh \
     /usr/share/nas/radarr/radarr-entrypoint.sh \
     /usr/share/nas/prowlarr/prowlarr-entrypoint.sh \
     /usr/share/nas/sabnzbd/sabnzbd-entrypoint.sh \
-    /usr/share/nas/bazarr/bazarr-entrypoint.sh; do
+    /usr/share/nas/sabnzbd/filter-ca-bundle.sh \
+    /usr/share/nas/bazarr/bazarr-entrypoint.sh \
+    /usr/share/nas/bazarr/filter-ca-bundle.sh; do
     test -x "${adapter}"
 done
+test -f /usr/share/nas/bazarr/sitecustomize.py
+test -f /usr/share/nas/sabnzbd/sitecustomize.py
 
 grep -Eq '^nas-krun-tun[[:space:]]' < <(semodule -l)
 
