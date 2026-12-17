@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
+import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +22,14 @@ ENTRYPOINT_ROOT = REPO / "overlay-root/usr/share/nas"
 SAB_HELPER = ENTRYPOINT_ROOT / "sabnzbd/ensure-host-whitelist.py"
 SAB_HOSTNAMES = "sabnzbd.i.samhclark.com,sabnzbd.krun"
 SAB_IMAGE = load_service(REPO / "quadlets/sabnzbd.toml").container.image
+CA_FILTER_SERVICES = ("sonarr", "bazarr", "sabnzbd")
+CA_FIXTURE = REPO / "tests/fixtures/ca-bundle-with-emudhra.pem"
+BLOCKED_FINGERPRINTS = {
+    "40f6af0346a99aa1cd1d555a4e9cce62c7f9634603ee406615833dc8c8d00367",
+    "125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f",
+    "86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b",
+    "bc4d809b15189d78db3e1d8cf4f9726a795da1643ca5f1358e1ddb0edc0d7eb3",
+}
 
 
 def _host_helper_available() -> bool:
@@ -122,8 +134,13 @@ class ArrEntrypointContractTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("groupmod", log)
                 self.assertNotIn("usermod", log)
+                expected_command = (
+                    str(contract["script"])
+                    if service == "sonarr"
+                    else contract["command"]
+                )
                 self.assertIn(
-                    f"s6-setuidgid 1000:1000 {contract['command']} --test-flag value",
+                    f"s6-setuidgid 1000:1000 {expected_command} --test-flag value",
                     log,
                 )
                 self.assertNotIn("mkdir", log)
@@ -390,3 +407,186 @@ class ArrEntrypointContractTests(unittest.TestCase):
             content = config.read_text()
             mode = stat.S_IMODE(config.stat().st_mode)
             return result, content, mode
+
+
+class CaTrustFilterTests(unittest.TestCase):
+    def test_filter_helpers_are_identical_executable_and_cover_emudhra_names(self):
+        helpers = [
+            ENTRYPOINT_ROOT / service / "filter-ca-bundle.sh"
+            for service in CA_FILTER_SERVICES
+        ]
+        contents = {helper.read_text() for helper in helpers}
+        self.assertEqual(len(contents), 1)
+        for helper in helpers:
+            with self.subTest(helper=helper):
+                self.assertTrue(stat.S_IMODE(helper.stat().st_mode) & 0o100)
+        script = helpers[0].read_text()
+        for fingerprint in BLOCKED_FINGERPRINTS:
+            self.assertIn(fingerprint, script)
+        self.assertIn("emSign|eMudhra", script)
+        self.assertNotIn("grep -q", script)
+
+    def test_entrypoints_wire_filtered_system_and_certifi_bundles(self):
+        sonarr = (ENTRYPOINT_ROOT / "sonarr/sonarr-entrypoint.sh").read_text()
+        for token in (
+            "/usr/share/nas/sonarr/filter-ca-bundle.sh",
+            "/etc/ssl/certs/ca-certificates.crt",
+            "SSL_CERT_FILE=",
+            "SSL_CERT_DIR=",
+        ):
+            self.assertIn(token, sonarr)
+
+        overrides = []
+        for service in ("bazarr", "sabnzbd"):
+            with self.subTest(service=service):
+                entrypoint = (
+                    ENTRYPOINT_ROOT / service / f"{service}-entrypoint.sh"
+                ).read_text()
+                sitecustomize = (
+                    ENTRYPOINT_ROOT / service / "sitecustomize.py"
+                ).read_text()
+                overrides.append(sitecustomize)
+                for token in (
+                    f"/usr/share/nas/{service}/filter-ca-bundle.sh",
+                    "/etc/ssl/certs/ca-certificates.crt",
+                    "certifi_source=",
+                    "SSL_CERT_FILE=",
+                    "SSL_CERT_DIR=",
+                    "REQUESTS_CA_BUNDLE=",
+                    "CURL_CA_BUNDLE=",
+                    "NAS_FILTERED_CERTIFI_BUNDLE=",
+                    f'PYTHONPATH="/usr/share/nas/{service}',
+                ):
+                    self.assertIn(token, entrypoint)
+        self.assertEqual(len(set(overrides)), 1)
+        self.assertIn("certifi.core", overrides[0])
+        self.assertIn("pip._vendor.certifi.core", overrides[0])
+
+    def test_filter_helper_removes_all_emudhra_certificates_and_is_idempotent(self):
+        helper = ENTRYPOINT_ROOT / "sonarr/filter-ca-bundle.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            filtered = Path(tmp) / "filtered.pem"
+            second = Path(tmp) / "second.pem"
+            result = subprocess.run(
+                [str(helper), str(CA_FIXTURE), str(filtered)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            hashes = self._certificate_hashes(filtered)
+            self.assertEqual(len(hashes), 1)
+            self.assertTrue(hashes.isdisjoint(BLOCKED_FINGERPRINTS))
+            self.assertIn("Unaffected test root", filtered.read_text())
+            self.assertNotIn("emSign", filtered.read_text())
+            self.assertNotIn("eMudhra", filtered.read_text())
+
+            repeat = subprocess.run(
+                [str(helper), str(filtered), str(second)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(repeat.returncode, 0, repeat.stderr)
+            self.assertEqual(filtered.read_bytes(), second.read_bytes())
+
+    def test_filter_helper_fails_closed_on_missing_truncated_or_empty_bundles(self):
+        helper = ENTRYPOINT_ROOT / "sonarr/filter-ca-bundle.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            valid = CA_FIXTURE.read_text()
+            cases = {
+                "missing": None,
+                "truncated": "-----BEGIN CERTIFICATE-----\nZm9v\n",
+                "empty": "",
+                "empty_certificate": (
+                    "-----BEGIN CERTIFICATE-----\n"
+                    "-----END CERTIFICATE-----\n"
+                    f"{valid}"
+                ),
+            }
+            for name, content in cases.items():
+                with self.subTest(case=name):
+                    source = root / f"{name}.pem"
+                    output = root / f"{name}.out"
+                    if content is not None:
+                        source.write_text(content)
+                    result = subprocess.run(
+                        [str(helper), str(source), str(output)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("CA filter:", result.stderr)
+
+    def test_sitecustomize_redirects_certifi_for_installed_packages(self):
+        script = ENTRYPOINT_ROOT / "bazarr/sitecustomize.py"
+        helper = ENTRYPOINT_ROOT / "bazarr/filter-ca-bundle.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / "filtered.pem"
+            filtered = subprocess.run(
+                [str(helper), str(CA_FIXTURE), str(bundle)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(filtered.returncode, 0, filtered.stderr)
+            fake = root / "site"
+            certifi = fake / "certifi"
+            certifi.mkdir(parents=True)
+            (certifi / "__init__.py").write_text(
+                "from .core import contents, where\n"
+                "__version__ = 'test'\n"
+            )
+            (certifi / "core.py").write_text(
+                "def where():\n    return '/original/certifi.pem'\n"
+                "def contents():\n    return 'original'\n"
+            )
+            vendor = fake / "pip/_vendor/certifi"
+            vendor.mkdir(parents=True)
+            (fake / "pip/__init__.py").write_text("")
+            (fake / "pip/_vendor/__init__.py").write_text("")
+            (vendor / "__init__.py").write_text(
+                "from .core import contents, where\n"
+                "__version__ = 'test'\n"
+            )
+            (vendor / "core.py").write_text(
+                "def where():\n    return '/original/vendor.pem'\n"
+                "def contents():\n    return 'original vendor'\n"
+            )
+            environment = os.environ.copy()
+            environment["NAS_FILTERED_CERTIFI_BUNDLE"] = str(bundle)
+            environment["PYTHONPATH"] = f"{fake}:{script.parent}"
+            environment["PYTHONDONTWRITEBYTECODE"] = "1"
+            code = (
+                "import certifi, certifi.core\n"
+                "import pip._vendor.certifi, pip._vendor.certifi.core\n"
+                "assert certifi.where() == certifi.core.where()\n"
+                "assert pip._vendor.certifi.where() == "
+                "pip._vendor.certifi.core.where()\n"
+                "assert certifi.contents() == "
+                "pip._vendor.certifi.contents()\n"
+                "assert 'emSign' not in certifi.contents()\n"
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", code],
+                env=environment,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    @staticmethod
+    def _certificate_hashes(path: Path) -> set[str]:
+        hashes = set()
+        for match in re.finditer(
+            rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
+            path.read_bytes(),
+            re.DOTALL,
+        ):
+            der = base64.b64decode(b"".join(match.group(0).splitlines()[1:-1]))
+            hashes.add(hashlib.sha256(der).hexdigest())
+        return hashes

@@ -38,6 +38,26 @@ These UIs therefore have no intended WAN access. The Caddy hostnames are
 the right values for a human browser; service-to-service configuration should
 use the `*.krun` endpoints below so it stays on the declared inter-TAP edges.
 
+## Untrusted CA filtering
+
+The pinned Sonarr, Bazarr, and SABnzbd images still carry the compromised
+eMudhra/emSign trust anchors in at least one CA store. Their entrypoint
+adapters filter the system bundle and, for the Python services, the runtime
+`certifi` bundle into an ephemeral `/tmp/nas-ca.*` directory before launching
+the application. The identical `filter-ca-bundle.sh` asset in each service directory drops the four known
+eMudhra root fingerprints and any certificate carrying `eMudhra` or `emSign`
+names in its DER data; it fails closed when a bundle is unreadable, malformed,
+or leaves no certificates.
+
+Sonarr exports `SSL_CERT_FILE` and an empty `SSL_CERT_DIR` for its .NET/OpenSSL
+trust path. Bazarr and SABnzbd do the same for Python/OpenSSL, set
+`REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, and load a read-only
+`sitecustomize.py` through `PYTHONPATH` that redirects `certifi.where()` and
+`certifi.contents()` to the filtered bundle. This matters because Bazarr puts
+its bundled `libs` ahead of `PYTHONPATH` and SABnzbd resets `SSL_CERT_FILE` to
+`certifi.where()` during startup. When upstream removes the roots, the filter
+becomes a no-op.
+
 ## DNS and egress boundary
 
 `wg-arr` is a root-managed host WireGuard interface generated from the typed
