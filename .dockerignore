@@ -5,3 +5,6 @@
 !overlay-root/**
 !patches/
 !patches/**
+!containers/
+!containers/validate-ca-certificate/
+!containers/validate-ca-certificate/main.go

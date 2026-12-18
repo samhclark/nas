@@ -10,6 +10,7 @@ fi
 
 readonly input="$1"
 readonly output="$2"
+readonly validator="${BASH_SOURCE[0]%/*}/validate-ca-certificate"
 
 if [[ ! -r "${input}" ]]; then
     printf 'CA filter: cannot read input bundle %s\n' "${input}" >&2
@@ -66,6 +67,10 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
             fi
             if ! printf '%s' "${payload}" | base64 -d >"${der_file}"; then
                 printf 'CA filter: invalid PEM certificate in %s\n' "${input}" >&2
+                exit 1
+            fi
+            if ! "${validator}" "${der_file}"; then
+                printf 'CA filter: invalid X.509 certificate in %s\n' "${input}" >&2
                 exit 1
             fi
             der_hash="$(sha256sum "${der_file}" | cut -d' ' -f1)"

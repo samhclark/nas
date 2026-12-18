@@ -5,7 +5,8 @@
 """Opt-in startup smoke tests for the media-automation images.
 
 The runner loads image digests, adapter mounts, and identity declarations from
-the authored service TOMLs.  It uses ``/var/tmp`` for all writable mounts,
+the authored service TOMLs and builds the static CA validator with local Go.
+It uses ``/var/tmp`` for all writable mounts,
 starts each container with the adapter as PID 1, and succeeds only when the
 container stays running for the bounded observation window. The Bazarr krun
 case also requires an HTTP response and a clean systemd stop. Failure output
@@ -514,6 +515,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         dir="/var/tmp",
     ) as root:
         temporary = Path(root)
+        validator = temporary / "validate-ca-certificate"
+        subprocess.run(
+            [
+                "go", "build", "-trimpath", "-o", str(validator),
+                str(REPO / "containers/validate-ca-certificate/main.go"),
+            ],
+            env={**os.environ, "CGO_ENABLED": "0", "GOTOOLCHAIN": "local", "GOPROXY": "off"},
+            check=True,
+        )
+        for service_name in SERVICE_NAMES:
+            spec = fleet.services_by_name[service_name]
+            assets, _ = _copy_asset(spec, temporary)
+            if (assets / "filter-ca-bundle.sh").is_file():
+                shutil.copy2(validator, assets / validator.name)
         for mode in modes:
             for service_name in SERVICE_NAMES:
                 smoke_service(

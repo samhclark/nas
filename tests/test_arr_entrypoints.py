@@ -410,6 +410,22 @@ class ArrEntrypointContractTests(unittest.TestCase):
 
 
 class CaTrustFilterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which("go") is None:
+            raise unittest.SkipTest("Go is required to build the CA validator")
+        assets = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        cls.helper = assets / "filter-ca-bundle.sh"
+        shutil.copy2(ENTRYPOINT_ROOT / "sonarr/filter-ca-bundle.sh", cls.helper)
+        subprocess.run(
+            [
+                "go", "build", "-o", str(assets / "validate-ca-certificate"),
+                str(REPO / "containers/validate-ca-certificate/main.go"),
+            ],
+            env={**os.environ, "CGO_ENABLED": "0", "GOTOOLCHAIN": "local", "GOPROXY": "off"},
+            check=True,
+        )
+
     def test_filter_helpers_are_identical_executable_and_cover_emudhra_names(self):
         helpers = [
             ENTRYPOINT_ROOT / service / "filter-ca-bundle.sh"
@@ -463,7 +479,7 @@ class CaTrustFilterTests(unittest.TestCase):
         self.assertIn("pip._vendor.certifi.core", overrides[0])
 
     def test_filter_helper_removes_all_emudhra_certificates_and_is_idempotent(self):
-        helper = ENTRYPOINT_ROOT / "sonarr/filter-ca-bundle.sh"
+        helper = self.helper
         with tempfile.TemporaryDirectory() as tmp:
             filtered = Path(tmp) / "filtered.pem"
             second = Path(tmp) / "second.pem"
@@ -490,8 +506,8 @@ class CaTrustFilterTests(unittest.TestCase):
             self.assertEqual(repeat.returncode, 0, repeat.stderr)
             self.assertEqual(filtered.read_bytes(), second.read_bytes())
 
-    def test_filter_helper_fails_closed_on_missing_truncated_or_empty_bundles(self):
-        helper = ENTRYPOINT_ROOT / "sonarr/filter-ca-bundle.sh"
+    def test_filter_helper_fails_closed_on_invalid_bundles(self):
+        helper = self.helper
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             valid = CA_FIXTURE.read_text()
@@ -503,6 +519,12 @@ class CaTrustFilterTests(unittest.TestCase):
                     "-----BEGIN CERTIFICATE-----\n"
                     "-----END CERTIFICATE-----\n"
                     f"{valid}"
+                ),
+                "invalid_der": (
+                    f"{valid}\n"
+                    "-----BEGIN CERTIFICATE-----\n"
+                    "Zm9v\n"
+                    "-----END CERTIFICATE-----\n"
                 ),
             }
             for name, content in cases.items():
@@ -522,7 +544,7 @@ class CaTrustFilterTests(unittest.TestCase):
 
     def test_sitecustomize_redirects_certifi_for_installed_packages(self):
         script = ENTRYPOINT_ROOT / "bazarr/sitecustomize.py"
-        helper = ENTRYPOINT_ROOT / "bazarr/filter-ca-bundle.sh"
+        helper = self.helper
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bundle = root / "filtered.pem"
@@ -561,14 +583,16 @@ class CaTrustFilterTests(unittest.TestCase):
             environment["PYTHONPATH"] = f"{fake}:{script.parent}"
             environment["PYTHONDONTWRITEBYTECODE"] = "1"
             code = (
+                "import os\n"
+                "from pathlib import Path\n"
                 "import certifi, certifi.core\n"
                 "import pip._vendor.certifi, pip._vendor.certifi.core\n"
-                "assert certifi.where() == certifi.core.where()\n"
-                "assert pip._vendor.certifi.where() == "
-                "pip._vendor.certifi.core.where()\n"
-                "assert certifi.contents() == "
-                "pip._vendor.certifi.contents()\n"
-                "assert 'emSign' not in certifi.contents()\n"
+                "bundle = Path(os.environ['NAS_FILTERED_CERTIFI_BUNDLE'])\n"
+                "contents = bundle.read_text(encoding='ascii')\n"
+                "for module in (certifi, certifi.core, "
+                "pip._vendor.certifi, pip._vendor.certifi.core):\n"
+                "    assert module.where() == str(bundle), module.__name__\n"
+                "    assert module.contents() == contents, module.__name__\n"
             )
             result = subprocess.run(
                 [sys.executable, "-c", code],
