@@ -112,7 +112,7 @@ FROM ghcr.io/getsops/sops:v3.13.3@sha256:857f5a151ac0b2bfc55c1e4e5581d66fb8e268e
 #  Stage 3: Pull Vector runtime
 #
 #####
-FROM docker.io/timberio/vector:0.63.0-distroless-static@sha256:44d58adfe4f30fee3e4a565c6c196a5b51f8407790e7cd2980adc666bdd997c8 AS vector
+FROM docker.io/timberio/vector:0.64.0-distroless-static@sha256:12fec50904dd70dd5bbce48e125ebdf1799f51289cc137381660e8dd19f9bd13 AS vector
 
 
 #####
@@ -120,7 +120,7 @@ FROM docker.io/timberio/vector:0.63.0-distroless-static@sha256:44d58adfe4f30fee3
 #  Stage 4: Pull Vector license and notice material
 #
 #####
-FROM docker.io/timberio/vector:0.63.0-debian@sha256:66a72f7c2ba5e0a8a188cf8d5ea50eb7f9802b24150190fed33e577eb60bba54 AS vector-license
+FROM docker.io/timberio/vector:0.64.0-debian@sha256:7082f74b3b403057f75fdde4233a61e91c665b3c94106cd1792b86c2a5042a63 AS vector-license
 
 
 #####
