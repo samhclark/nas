@@ -80,10 +80,10 @@ RUN /bin/bash -c 'set -euo pipefail; \
 
 #####
 #
-#  Build Mullvad's WireGuard post-quantum upgrade helper
+#  Build the static Go helpers
 #
 #####
-FROM quay.io/fedora/fedora:44 AS mullvad-builder
+FROM quay.io/fedora/fedora:44 AS go-builder
 
 # Pin the upstream source with ML-KEM support and vendored dependencies.
 ADD https://codeload.github.com/mullvad/wgephemeralpeer/tar.gz/1c88fc427873a589186318eddb953ed9b2bacd61 \
@@ -98,6 +98,10 @@ RUN /bin/bash -c 'set -euo pipefail; \
     CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off go build -mod=vendor -buildvcs=false -trimpath \
         -ldflags "-X main.VERSION=1c88fc427873a589186318eddb953ed9b2bacd61" \
         -o /out/mullvad-upgrade-tunnel ./cmd/mullvad-upgrade-tunnel'
+
+COPY containers/validate-ca-certificate/main.go /tmp/validate-ca-certificate.go
+RUN CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off go build -buildvcs=false -trimpath \
+    -o /out/validate-ca-certificate /tmp/validate-ca-certificate.go
 
 #####
 #
@@ -154,8 +158,11 @@ LABEL nas.bootc.kernel-version="${KERNEL_VERSION}"
 RUN rm /usr/local
 COPY overlay-root/ /
 COPY --from=sops /usr/local/bin/sops /usr/local/bin/sops
-COPY --from=mullvad-builder /out/mullvad-upgrade-tunnel /usr/bin/mullvad-upgrade-tunnel
-COPY --from=mullvad-builder /tmp/wgephemeralpeer/LICENSE.md /usr/share/licenses/mullvad-upgrade-tunnel/LICENSE.md
+COPY --from=go-builder /out/mullvad-upgrade-tunnel /usr/bin/mullvad-upgrade-tunnel
+COPY --from=go-builder /tmp/wgephemeralpeer/LICENSE.md /usr/share/licenses/mullvad-upgrade-tunnel/LICENSE.md
+COPY --from=go-builder /out/validate-ca-certificate /usr/share/nas/sonarr/validate-ca-certificate
+COPY --from=go-builder /out/validate-ca-certificate /usr/share/nas/bazarr/validate-ca-certificate
+COPY --from=go-builder /out/validate-ca-certificate /usr/share/nas/sabnzbd/validate-ca-certificate
 COPY --from=vector /usr/local/bin/vector /usr/local/bin/vector
 COPY --from=vector-license /usr/share/vector/NOTICE /usr/share/vector/LICENSE-3rdparty.csv /usr/share/vector/
 COPY --from=vector-license /usr/share/vector/licenses /usr/share/vector/licenses

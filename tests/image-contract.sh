@@ -27,12 +27,15 @@ test -x \
 for adapter in \
     /usr/share/nas/sonarr/sonarr-entrypoint.sh \
     /usr/share/nas/sonarr/filter-ca-bundle.sh \
+    /usr/share/nas/sonarr/validate-ca-certificate \
     /usr/share/nas/radarr/radarr-entrypoint.sh \
     /usr/share/nas/prowlarr/prowlarr-entrypoint.sh \
     /usr/share/nas/sabnzbd/sabnzbd-entrypoint.sh \
     /usr/share/nas/sabnzbd/filter-ca-bundle.sh \
+    /usr/share/nas/sabnzbd/validate-ca-certificate \
     /usr/share/nas/bazarr/bazarr-entrypoint.sh \
-    /usr/share/nas/bazarr/filter-ca-bundle.sh; do
+    /usr/share/nas/bazarr/filter-ca-bundle.sh \
+    /usr/share/nas/bazarr/validate-ca-certificate; do
     test -x "${adapter}"
 done
 test -f /usr/share/nas/bazarr/sitecustomize.py
