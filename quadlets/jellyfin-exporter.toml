@@ -15,7 +15,7 @@ subid-start = 512600000
 display-name = "Jellyfin exporter"
 
 [container]
-image = "docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d"
+image = "docker.io/library/python:3.15.3-slim@sha256:0a41d7ddcf80fe0a01c788863258a6694f6dfe0d642560c6600931e5770dc600"
 log-driver = "journald"
 container-user = 0
 exec = "python3 /app/jellyfin_exporter.py"
