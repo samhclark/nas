@@ -1,4 +1,4 @@
-# ABOUTME: Locks the image build context to its three production inputs.
+# ABOUTME: Locks the image build context to its production inputs.
 
 from __future__ import annotations
 
@@ -22,6 +22,9 @@ class ContainerContextTests(unittest.TestCase):
                 "!overlay-root/**",
                 "!patches/",
                 "!patches/**",
+                "!containers/",
+                "!containers/validate-ca-certificate/",
+                "!containers/validate-ca-certificate/main.go",
             ],
         )
 
