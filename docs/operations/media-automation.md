@@ -58,6 +58,13 @@ its bundled `libs` ahead of `PYTHONPATH` and SABnzbd resets `SSL_CERT_FILE` to
 `certifi.where()` during startup. When upstream removes the roots, the filter
 becomes a no-op.
 
+The Sectigo cross-signs for the affected eMudhra intermediates chain to
+`AAA Certificate Services`. The pinned Sonarr, Bazarr, and SABnzbd system
+bundles and both pinned Python `certifi` bundles omit that root. Recheck
+these bundles when upgrading the images. The filter removes certificates
+from local trust bundles, so a server-supplied intermediate can still
+validate if its root is trusted. See [Apple's eMudhra advisory](https://support.apple.com/en-us/149555).
+
 ## DNS and egress boundary
 
 `wg-arr` is a root-managed host WireGuard interface generated from the typed
