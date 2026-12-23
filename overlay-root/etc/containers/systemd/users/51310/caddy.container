@@ -5,7 +5,7 @@ Documentation=https://caddyserver.com/docs/
 
 [Container]
 ContainerName=caddy
-Image=ghcr.io/samhclark/lab-caddy:2.11.9-cf-0.2.4@sha256:54357756539d3ec816d2f67dbc1c85349ee8c93ffa3947d19d0cbc33fbc9f7fd
+Image=ghcr.io/samhclark/lab-caddy:2.11.9-cf-0.2.4@sha256:b090cd785931829a8b1e16df74a6a1c82bbbf4f3cbe1c319d805d835e55211e1
 LogDriver=journald
 PodmanArgs=--runtime=krun
 Annotation=krun.cpus=2
