@@ -83,10 +83,11 @@ change. R20 must precede the planned large photo import.
 
 - [ ] **R19 — Review upgrades that can migrate data.** Keep routine updates
   automatic for stateless and reconstructible services. Require review for
-  Immich and Garage upgrades, a recent recovery point, and a documented path
-  back to compatible data for database or storage-format changes. A bootc
-  rollback leaves persistent state in place. Record which data can be rebuilt,
-  restored independently, or lost by choice, especially Garage objects.
+  Immich, Garage, and Forgejo upgrades, a recent recovery point, and a
+  documented path back to compatible data for database or storage-format
+  changes. A bootc rollback leaves persistent state in place. Record which data
+  can be rebuilt, restored independently, or lost by choice, especially Garage
+  objects and Forgejo's off-forge Git copies.
 - [ ] **R20 — Bound local backup growth before the large import.** Keep the
   [drive replacement and capacity checks](operations/immich.md#capacity-gate-before-a-large-import).
   Enforce a separate allocation for the restic repository. Test that backup

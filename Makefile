@@ -180,6 +180,10 @@ smoke-arr-images: ## Run opt-in startup smoke tests for the authored *arr images
 		ARR_SMOKE_OBSERVE_SECONDS="$(ARR_SMOKE_OBSERVE_SECONDS)" \
 		$(UV_RUN) python scripts/smoke-arr-images.py
 
+.PHONY: smoke-forgejo-image
+smoke-forgejo-image: ## Run the opt-in Forgejo rootless image startup smoke
+	@CONTAINER_CLI="$(PODMAN)" $(UV_RUN) python scripts/smoke-forgejo-image.py
+
 .PHONY: probe-krun-user
 probe-krun-user: ## Probe database identity and Valkey guest-root bootstrap under krun
 	@CONTAINER_CLI="$(PODMAN)" $(UV_RUN) python scripts/probe-krun-user.py

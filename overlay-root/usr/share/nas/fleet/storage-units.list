@@ -4,6 +4,7 @@ nas-prepare-media-storage.service
 nas-prepare-alertmanager-storage.service
 nas-prepare-bazarr-storage.service
 nas-prepare-caddy-storage.service
+nas-prepare-forgejo-storage.service
 nas-prepare-garage-storage.service
 nas-prepare-grafana-storage.service
 nas-prepare-immich-database-storage.service

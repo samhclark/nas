@@ -4,6 +4,7 @@
 /usr/share/nas/bazarr
 /usr/share/nas/blackbox-exporter
 /usr/share/nas/caddy
+/usr/share/nas/forgejo
 /usr/share/nas/garage
 /usr/share/nas/grafana
 /usr/share/nas/immich-database

@@ -125,6 +125,16 @@
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-ls(?<build>\\d+)$"
     },
     {
+      "description": "Track Forgejo rootless releases without freezing the -rootless suffix",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "codeberg.org/forgejo/forgejo"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-rootless$"
+    },
+    {
       "description": "Wait three days before proposing version updates",
       "matchUpdateTypes": [
         "major",
@@ -145,6 +155,17 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "Require manual review for Forgejo upgrades that run one-way data migrations",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "codeberg.org/forgejo/forgejo"
+      ],
+      "automerge": false,
+      "platformAutomerge": false
     },
     {
       "description": "Explain generated Quadlet updates",

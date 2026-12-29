@@ -27,8 +27,9 @@ class CaddyMonitoringTests(unittest.TestCase):
             line for line in CADDYFILE.splitlines()
             if line.strip() == "import access-log"
         ]
-        self.assertEqual(len(imports), 12)
+        self.assertEqual(len(imports), 13)
         for hostname in (
+            "forgejo.i.samhclark.com",
             "garage.i.samhclark.com",
             "logs.i.samhclark.com",
             "jellyfin.i.samhclark.com",

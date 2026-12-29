@@ -5,7 +5,7 @@ groups:
   - name: service-health
     rules:
       - alert: ServiceDown
-        expr: up{job!~"garage|garage-health|jellyfin-health|immich-health|media-automation-health"} == 0
+        expr: up{job!~"forgejo-health|garage|garage-health|jellyfin-health|immich-health|media-automation-health"} == 0
         for: 1h
         labels:
           severity: critical
@@ -93,6 +93,24 @@ groups:
         annotations:
           summary: "media-automation health probe is broken"
           description: "VictoriaMetrics cannot scrape at least one blackbox exporter target for the media-automation probe job. This is a monitoring failure, not proof that a media-automation service is down."
+
+      - alert: ForgejoHealthDown
+        expr: probe_success{job="forgejo-health",service="forgejo"} == 0
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "forgejo health endpoint is unreachable"
+          description: "Forgejo health endpoint {{ $labels.instance }} is failing local HTTP probes. This alert fires after 1 hour of continuous failure."
+
+      - alert: ForgejoHealthProbeBroken
+        expr: up{job="forgejo-health"} == 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "forgejo health probe is broken"
+          description: "VictoriaMetrics cannot scrape the blackbox exporter probe for Forgejo. This is a monitoring failure, not proof that Forgejo itself is down."
 
   - name: egress-health
     rules:

@@ -4,6 +4,7 @@ ensure-nas-alertmanager-account.service
 ensure-nas-bazarr-account.service
 ensure-nas-blackbox-account.service
 ensure-nas-caddy-account.service
+ensure-nas-forgejo-account.service
 ensure-nas-garage-account.service
 ensure-nas-grafana-account.service
 ensure-nas-immichdatabase-account.service

@@ -103,3 +103,9 @@ bazarr.i.samhclark.com {
 	import access-log
 	import private-ingress bazarr.krun:6767
 }
+
+# Forgejo - private Git forge
+forgejo.i.samhclark.com {
+	import access-log
+	import private-ingress forgejo.krun:3000
+}

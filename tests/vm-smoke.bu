@@ -153,3 +153,5 @@ systemd:
       mask: true
     - name: zfs-snapshots-weekly@videos.timer
       mask: true
+    - name: zfs-snapshots-daily@forgejo-data.timer
+      mask: true

@@ -1,0 +1,73 @@
+# ABOUTME: Declarative config for the rootless Forgejo Quadlet; consumed by
+# generate-quadlets.py (build time) and sops-distribute-secrets.sh (boot time).
+
+[service]
+name = "forgejo"
+application = "forgejo"
+role = "server"
+description = "Forgejo Git Forge"
+documentation = "https://forgejo.org/docs/latest/"
+
+[host]
+username = "_nas_forgejo"
+uid = 51170
+subid-start = 511700000
+display-name = "Forgejo"
+
+[container]
+image = "codeberg.org/forgejo/forgejo:17.0.5-rootless@sha256:721c0b67b67233cb5055ecd9203867aeb96a55d6a40b9011636649ee709ca9c9"
+log-driver = "journald"
+# Avoid the host's loopback-only systemd-resolved stub inside the krun guest.
+# MagicDNS forwards public lookups to the tailnet-wide Quad9 resolver.
+dns = ["100.100.100.100"]
+# The upstream rootless image fixes its process identity at 1000:1000.
+container-user = 1000
+
+[container.environment]
+# Use the immutable image config instead of the writable image default under
+# /var/lib/gitea/custom/conf.
+GITEA_APP_INI = "/etc/forgejo/app.ini"
+
+[krun]
+cpus = 2
+ram-mib = 1024
+ipv4 = "10.253.21.2/30"
+probe-endpoint = "http"
+
+[[container.endpoints]]
+name = "http"
+port = 3000
+consumers = ["caddy", "blackbox-exporter"]
+
+[[container.volumes]]
+comment = "Image-controlled configuration (read-only)"
+source = "/usr/share/nas/forgejo/app.ini"
+target = "/etc/forgejo/app.ini"
+options = "ro"
+
+[[container.secrets]]
+name = "forgejo-secret-key"
+
+[[container.secrets]]
+name = "forgejo-internal-token"
+
+[[container.secrets]]
+name = "forgejo-jwt-secret"
+
+# Authoritative instance state. Daily local ZFS snapshots provide the accepted
+# recovery point; off-forge Git copies are the user's backup boundary.
+[[storage]]
+name = "data"
+kind = "managed-zfs"
+dataset = "tank/forgejo/data"
+host-path = "/var/lib/gitea"
+mode = "0750"
+record-size = "16K"
+compression = "lz4"
+atime = false
+primary-cache = "all"
+
+[[storage.exports]]
+subpath = "."
+container-path = "/var/lib/gitea"
+access = "read-write"

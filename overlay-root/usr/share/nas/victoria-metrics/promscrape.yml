@@ -76,6 +76,27 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter.krun:9115
 
+  - job_name: 'forgejo-health'
+    # Forgejo's /api/healthz reports database and cache liveness without
+    # authentication. Refuse redirects so a misrouted login page cannot
+    # satisfy the probe.
+    metrics_path: /probe
+    scrape_interval: 1m
+    scrape_timeout: 10s
+    params:
+      module: ['http_2xx_no_redirect']
+    static_configs:
+      - targets: ['http://forgejo.krun:3000/api/healthz']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: service
+        replacement: forgejo
+      - target_label: __address__
+        replacement: blackbox-exporter.krun:9115
+
   - job_name: 'media-automation-health'
     # Sonarr, Radarr, and Prowlarr expose an unauthenticated /ping route.
     # SABnzbd's mode=version and Bazarr's /api/system/ping also skip API-key

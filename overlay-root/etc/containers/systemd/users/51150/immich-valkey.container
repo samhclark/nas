@@ -22,6 +22,7 @@ AddHost=immich-server.krun:10.253.10.2
 AddHost=immich-database.krun:10.253.11.2
 AddHost=immich-valkey.krun:10.253.12.2
 AddHost=immich-machine-learning.krun:10.253.13.2
+AddHost=forgejo.krun:10.253.21.2
 AddHost=grafana.krun:10.253.3.2
 AddHost=vmalert.krun:10.253.4.2
 AddHost=blackbox-exporter.krun:10.253.5.2
