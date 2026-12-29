@@ -25,8 +25,8 @@ class CompilerCharacterizationTests(unittest.TestCase):
     def test_current_fleet_is_typed_and_uid_ordered(self):
         fleet = current_fleet()
 
-        self.assertEqual(len(fleet.services), 19)
-        self.assertEqual(len(fleet.services), 19)
+        self.assertEqual(len(fleet.services), 20)
+        self.assertEqual(len(fleet.services), 20)
         self.assertEqual(
             [service.host.uid for service in fleet.services],
             sorted(service.host.uid for service in fleet.services),

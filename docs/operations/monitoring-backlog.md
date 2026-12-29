@@ -56,6 +56,7 @@ dashboard JSON under `overlay-root/usr/share/nas/grafana/dashboards/`.
 | Immich | immich-valkey | no | no | no | indirect |
 | Immich | immich-machine-learning | no | no | no | no |
 | Garage | garage | yes | yes | yes | health alerts |
+| Forgejo | forgejo | health only | yes | no | health alerts |
 | Media automation | sonarr | no | yes | yes | probe alerts |
 | Media automation | radarr | no | yes | yes | probe alerts |
 | Media automation | prowlarr | no | yes | yes | probe alerts |
@@ -86,7 +87,7 @@ reviewed credential path exists.
 Make one landing page answer:
 
 - Are user-facing endpoints reachable? Use blackbox `probe_success` for Garage,
-  Jellyfin, Immich, and the new media-automation probes.
+  Jellyfin, Immich, Forgejo, and the new media-automation probes.
 - Are alerts firing? Use `ALERTS{alertstate="firing"}` and pending counts.
 - Are all scrapes fresh? Use `up`, `scrape_duration_seconds`, and
   `timestamp(...)`-style freshness checks.

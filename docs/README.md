@@ -43,6 +43,8 @@ here rather than reading rollout plans or evidence logs.
   dashboard coverage inventory and prioritized monitoring gaps
 - [`operations/media-automation.md`](operations/media-automation.md) — media
   automation endpoints, first-use configuration and operator checks
+- [`operations/forgejo.md`](operations/forgejo.md) — private Git forge
+  topology, first-use administrator, snapshots, and manual upgrade policy
 - [`investigations/jellyfin-hardware-transcoding.md`](investigations/jellyfin-hardware-transcoding.md)
   — VM-isolated hardware transcoding investigation
 - [`investigations/sabnzbd-network-stall.md`](investigations/sabnzbd-network-stall.md)

@@ -261,6 +261,7 @@ RUN --mount=type=bind,from=zfs-rpms,source=/,target=/zfs-rpms \
         zfs-snapshots-hourly@videos.timer \
         zfs-snapshots-daily@videos.timer \
         zfs-snapshots-weekly@videos.timer \
+        zfs-snapshots-daily@forgejo-data.timer \
         disk-health-metrics.timer \
         mullvad-egress-metrics.timer \
         nas-prepare-immich-backup-storage.service \

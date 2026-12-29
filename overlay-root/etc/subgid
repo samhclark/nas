@@ -5,6 +5,7 @@ _nas_immichserver:511300000:65536
 _nas_immichdatabase:511400000:65536
 _nas_immichvalkey:511500000:65536
 _nas_immichmachinelearning:511600000:65536
+_nas_forgejo:511700000:65536
 _nas_grafana:512100000:65536
 _nas_vmalert:512200000:65536
 _nas_blackbox:512300000:65536

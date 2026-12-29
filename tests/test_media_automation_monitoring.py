@@ -110,8 +110,8 @@ class MediaAutomationMonitoringTests(unittest.TestCase):
 
     def test_alerts_cover_probe_failures_and_are_not_service_down(self):
         self.assertIn(
-            'up{job!~"garage|garage-health|jellyfin-health|immich-health|'
-            'media-automation-health"} == 0',
+            'up{job!~"forgejo-health|garage|garage-health|jellyfin-health|'
+            'immich-health|media-automation-health"} == 0',
             ALERTS,
         )
         self.assertIn("alert: MediaAutomationServiceDown", ALERTS)

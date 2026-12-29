@@ -34,6 +34,14 @@ sources:
     current_boot_only: false
     since_now: false
 
+  forgejo_journald:
+    type: journald
+    include_matches:
+      _UID:
+        - "51170"
+    current_boot_only: false
+    since_now: false
+
   garage_journald:
     type: journald
     include_matches:
@@ -261,6 +269,14 @@ transforms:
         }
       }
 
+  forgejo:
+    type: remap
+    inputs:
+      - forgejo_journald
+    source: |
+      .host = "nas"
+      .service = "forgejo"
+
   garage:
     type: remap
     inputs:
@@ -381,6 +397,7 @@ sinks:
       - bazarr
       - blackbox_exporter
       - caddy
+      - forgejo
       - garage
       - grafana
       - immich_database
