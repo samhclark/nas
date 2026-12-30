@@ -73,7 +73,7 @@ jobs:
           create-storage-record: false
 
       - name: Sign the published OCI image
-        uses: samhclark/cosign-exec-action@cb0e97150b1115f2023e0752145fe7ad54f147be # v1.1.2
+        uses: samhclark/cosign-exec-action@17fa1789533260efb8b6f64d39d1a5e801283bdb # v1.1.3
         env:
           COSIGN_PASSWORD: ${{ secrets.cosign_password }}
           COSIGN_PRIVATE_KEY: ${{ secrets.cosign_private_key }}
