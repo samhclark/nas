@@ -5,7 +5,7 @@ Documentation=https://sabnzbd.org/
 
 [Container]
 ContainerName=sabnzbd
-Image=lscr.io/linuxserver/sabnzbd:5.2.0-ls289@sha256:361b58afad0cd626c467b70ee96380e8d06b7770146d5013271245fa3cc9590a
+Image=lscr.io/linuxserver/sabnzbd:5.2.1-ls290@sha256:4d4ed164011a0f0ba287604e01cd0fb17115060b0c29824c025bcdac0292a11c
 LogDriver=journald
 Entrypoint=/usr/share/nas/sabnzbd/sabnzbd-entrypoint.sh
 PodmanArgs=--runtime=krun
